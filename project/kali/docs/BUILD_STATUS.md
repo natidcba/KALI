@@ -123,3 +123,13 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Privacy boundary: local SharedPreferences notes are not encrypted; do not save passwords or recovery secrets. Server memory is scoped to the paired phone and depends on the user's control-plane deployment and storage configuration.
 - Verification remains pending: GitHub Actions jobs fail within seconds with empty step lists, runner ID 0, and no retrievable logs; no APK has been verified and no physical Galaxy A31 test has been performed.
 - Next: restore a functioning GitHub Actions runner, then build and test the Android app before adding more background or cross-device capabilities.
+
+
+## 2026-12-10 — persistent conversational continuity
+
+- Added a phone-local conversation-session pointer so KALI can resume the active server conversation after the app is closed and reopened.
+- The phone stores only the conversation ID and the paired server/phone identity; chat messages remain on the control plane and continue to follow the server's history setting.
+- The pointer is cleared when the paired profile changes or when the server returns no conversation ID (for example, history disabled or incognito).
+- Added tests for restoring the same conversation, profile isolation, clearing, and malformed IDs.
+- Wired both normal chat and explicit remote memory chat/recall to update the saved pointer.
+- Verification pending: this environment has no Flutter/Dart SDK. The GitHub Actions run for commit `54b2e8a` failed across all four matrix jobs within seconds, with no steps or logs exposed. This feature has been committed but is not yet compiled or tested on the Galaxy A31.
