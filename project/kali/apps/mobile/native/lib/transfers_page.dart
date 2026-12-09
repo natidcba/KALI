@@ -199,7 +199,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
         const SizedBox(height:6),
         const Text('Choose an approved PC folder. Every upload is approved on your phone and saved to KALI Inbox.',style:TextStyle(color:Colors.white54,fontSize:12,height:1.45)),
         const SizedBox(height:12),
-        if(!_scopes.contains('files.transfer'))_notice('Transfer permission required','Ask the PC owner to grant files.transfer.')
+        if(!_scopes.contains('files.transfer')||!_scopes.contains('files.read'))_notice('Read and transfer permissions required','Ask the PC owner to grant both files.read (to choose an approved destination) and files.transfer.')
         else ...[
           if(_roots.isEmpty)OutlinedButton.icon(onPressed:_busy?null:_loadRoots,icon:const Icon(Icons.refresh_rounded),label:const Text('Load approved destinations'))
           else DropdownButtonFormField<int>(value:_rootId,dropdownColor:_surface,decoration:const InputDecoration(labelText:'Approved destination folder',border:OutlineInputBorder()),items:_roots.map((r)=>DropdownMenuItem<int>(value:r['root_id'] as int,child:Text(r['path'].toString(),overflow:TextOverflow.ellipsis))).toList(),onChanged:_busy?null:(v)=>setState(()=>_rootId=v)),
