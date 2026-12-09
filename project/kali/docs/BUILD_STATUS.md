@@ -68,3 +68,14 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 
 - Voice interaction improvement: a completed push-to-talk utterance is now submitted automatically after Android speech recognition marks it final. Typed messages still use the Send button. Recognized app/search commands are routed to phone actions without requiring a paired PC; ordinary conversation is sent to the configured AI chat service.
 - The default wake phrase currently produces the configured greeting only inside a user-started push-to-talk session. No background microphone or always-on wake service has been implemented.
+
+## 2026-12-09 — native reminders milestone
+
+- Added a local reminder store using SharedPreferences and scheduled Android notifications.
+- Added a Reminders screen to the home page with create, list, mark-complete, and delete controls.
+- Added spoken/typed reminder creation for phrases such as "remind me to study physics in 30 minutes", "remind me to revise chemistry at 7:30 pm", and "remind me to attend class tomorrow at 8 am".
+- Added voice queries for "what are my reminders" / "what is my schedule" and voice cancellation when the reminder title matches exactly.
+- Added parser tests for relative times, clock times, tomorrow, rollover to tomorrow, and malformed requests.
+- Android build workflow now injects notification permission, boot-receive permission, and the local-notification receivers so scheduled reminders can be restored after device restart.
+- Scheduling uses Android's inexact-while-idle mode to avoid requesting exact-alarm access. Android may deliver a reminder a little later than its selected time; battery restrictions and notification permission can also affect delivery.
+- Not yet verified on a physical Android phone. GitHub Actions runs continue to fail before exposing any job steps/logs, so the latest code has not yet been confirmed by a successful Flutter analysis, test, or APK build.
