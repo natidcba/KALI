@@ -41,7 +41,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   String? _conversationId;
   String _reply = '';
   bool _chatBusy = false;
-  bool _autoDispatchedVoiceCommand = false;
+  bool _autoSubmittedSpeech = false;
   String _assistantName = KaliAssistantPreferences.defaultName;
   String _wakePhrase = KaliAssistantPreferences.defaultWakePhrase;
   String _wakeGreeting = KaliAssistantPreferences.defaultGreeting;
@@ -252,7 +252,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     await _tts.stop();
     setState(() {
       _transcript = '';
-      _autoDispatchedVoiceCommand = false;
+      _autoSubmittedSpeech = false;
       _status = 'Listening…';
       _listening = true;
     });
@@ -267,10 +267,8 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
           );
           if (result.finalResult) _status = 'Speech captured. You can edit it below.';
         });
-        if (result.finalResult &&
-            !_autoDispatchedVoiceCommand &&
-            (KaliPhoneActionService.recognizes(result.recognizedWords) || _matchesWakePhrase(result.recognizedWords))) {
-          _autoDispatchedVoiceCommand = true;
+        if (result.finalResult && !_autoSubmittedSpeech && result.recognizedWords.trim().isNotEmpty) {
+          _autoSubmittedSpeech = true;
           unawaited(_sendToKali());
         }
       },
