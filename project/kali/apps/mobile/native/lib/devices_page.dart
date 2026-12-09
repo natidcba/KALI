@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'pairing_page.dart';
 import 'commands_page.dart';
+import 'transfers_page.dart';
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
 import 'protocol/phone_profile_store.dart';
@@ -371,6 +372,21 @@ class _KaliDevicesPageState extends State<KaliDevicesPage> {
               icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
             ),
           ]),
+          if (active && online && scopes.contains('files.transfer')) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : () {
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => KaliTransfersPage(device: device),
+                  ));
+                },
+                icon: const Icon(Icons.folder_open_rounded),
+                label: const Text('Secure file transfers'),
+              ),
+            ),
+          ],
         ]),
       ),
     );
