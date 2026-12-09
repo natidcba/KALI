@@ -3,6 +3,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'camera_scan_page.dart';
 import 'devices_page.dart';
 import 'pairing_page.dart';
 import 'voice_page.dart';
@@ -216,6 +217,12 @@ class _HomePage extends StatelessWidget {
     );
   }
 
+  Future<void> _openCameraScan(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const KaliCameraScanPage()),
+    );
+  }
+
   Future<void> _openPairing(BuildContext context) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const KaliPairingPage()),
@@ -275,6 +282,13 @@ class _HomePage extends StatelessWidget {
               title: 'Talk to KALI',
               subtitle: 'Try push-to-talk and the selectable voice',
               onTap: () => _openVoice(context),
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: Icons.document_scanner_rounded,
+              title: 'Scan with camera',
+              subtitle: 'Read printed text privately on this device',
+              onTap: () => _openCameraScan(context),
             ),
             const SizedBox(height: 18),
             const _SectionHeading('Quick actions'),
