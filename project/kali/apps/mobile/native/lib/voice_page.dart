@@ -184,13 +184,17 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       }
 
       // Explicit remember commands save only what the user asks KALI to keep.
-      final memoryDraft = KaliMemoryService.memoryFromCommand(text);
+      final memoryInput = text.trim().replaceFirst(
+        RegExp('^(?:hey|hi)\\s+' + RegExp.escape(_assistantName) + '[, ]*', caseSensitive: false),
+        '',
+      );
+      final memoryDraft = KaliMemoryService.memoryFromCommand(memoryInput);
       if (memoryDraft != null) {
         final remoteRemember = RegExp(
-          r'^(?:(?:hey|hi)\s+kali[, ]*)?(?:please\s+)?remember(?:\s+that)?\s+',
+          r'^(?:please\s+)?remember(?:\s+that)?\s+',
           caseSensitive: false,
-        ).hasMatch(text.trim());
-        final remoteReply = remoteRemember ? await _remoteMemoryReply(text) : null;
+        ).hasMatch(memoryInput);
+        final remoteReply = remoteRemember ? await _remoteMemoryReply(memoryInput) : null;
         if (remoteReply != null) {
           await _deliverReply(remoteReply);
         } else {
@@ -312,7 +316,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     final agentId = _agentId;
     if (api == null || agentId == null) return null;
     var remoteText = text.trim().replaceFirst(
-      RegExp(r'^(?:hey|hi)\s+kali[, ]*', caseSensitive: false),
+      RegExp('^(?:hey|hi)\\s+' + RegExp.escape(_assistantName) + '[, ]*', caseSensitive: false),
       '',
     );
     final normalized = remoteText.toLowerCase().replaceAll(RegExp(r'[?!.]'), '').trim();
