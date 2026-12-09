@@ -119,7 +119,7 @@ class CliE2E(unittest.TestCase):
         code = re.search(r"Pairing code:\s+([A-Z2-9]{4}-[A-Z2-9]{4})", pair.stdout).group(1)
         phone_pair = self.spawn("-m", "kali_protocol.phone_sim", "--state-dir", self.ph_dir, "pair", "--server", self.url, "--code", code, "--name", "Sim Phone", "--yes")
         out = self.read_until(ag, r"Approve this phone\?")
-        self.assertIn("Sim Phone", out); self.assertRegex(out, r"Fingerprint:\s+([0-9A-F]{4}-){4}[0-9A-F]{4}")
+        self.assertIn("Sim Phone", out); self.assertRegex(out, r"Phone fingerprint:\s+([0-9A-F]{4}-){4}[0-9A-F]{4}"); self.assertRegex(out, r"PC fingerprint:\s+([0-9A-F]{4}-){4}[0-9A-F]{4}")
         ag.stdin.write("y\ny\n"); ag.stdin.flush()  # approve + grant everything requested
         self.read_until(phone_pair, r"Paired with E2E PC")
         self.read_until(ag, r"pairing_active")
