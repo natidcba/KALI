@@ -365,7 +365,7 @@ class _DetectionPainter extends CustomPainter {
       )..layout(maxWidth: math.max(60.0, rect.width));
       final tag = Rect.fromLTWH(
         rect.left,
-        math.max(0.0, rect.top - textPainter.height - 5),
+        math.max(0.0, rect.top - textPainter.height - 5).toDouble(),
         textPainter.width + 10,
         textPainter.height + 5,
       );
