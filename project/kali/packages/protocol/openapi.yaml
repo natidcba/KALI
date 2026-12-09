@@ -306,6 +306,49 @@
         },
         "summary": "Delete one conversation",
         "x-auth": "device:phone"
+      },
+      "patch": {
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Rename one conversation",
+        "x-auth": "device:phone"
       }
     },
     "/api/v1/conversations/{conversation_id}/messages": {
