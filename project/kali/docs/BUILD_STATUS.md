@@ -118,6 +118,7 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Paired-server voice commands now use the existing control-plane memory handler; the server can include those user-approved notes in normal AI replies while memory use is enabled. Incognito requests skip memory on the server.
 - Unpaired/offline explicit remember commands fall back to phone-only memory. Local notes are not uploaded automatically.
 - Added a switch to disable server memory use without deleting saved notes, plus add/edit/delete controls for server and local notes.
+- Added separate, confirmation-protected controls to clear all phone-only memories or all memories stored for the paired phone's server; added a regression test for clearing the local collection.
 - Added automated tests for local persistence, input limits, explicit command parsing, and signed memory/settings API requests.
 - Privacy boundary: local SharedPreferences notes are not encrypted; do not save passwords or recovery secrets. Server memory is scoped to the paired phone and depends on the user's control-plane deployment and storage configuration.
 - Verification remains pending: GitHub Actions jobs fail within seconds with empty step lists, runner ID 0, and no retrievable logs; no APK has been verified and no physical Galaxy A31 test has been performed.
