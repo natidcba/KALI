@@ -7,7 +7,7 @@
 - Android's package manager queries activities with both `ACTION_MAIN` and `CATEGORY_LAUNCHER`.
 - The app catalog returns the visible app label and package name, sorts entries alphabetically, and removes duplicate launcher activities from the same package.
 - KALI's Phone apps page supports search, refresh, and opening an app.
-- Voice/typed commands such as `open Spotify`, `launch Telegram`, and `start YouTube Music` are matched against the discovered app labels. A partial match is used only when it identifies one app; ambiguous matches ask the user to select from the catalog.
+- Voice/typed commands such as `open Spotify`, `launch Telegram`, and `start YouTube Music` are matched against the discovered app labels. The default wake prefix `Hey Kali,` is accepted before an app command. A partial match is used only when it identifies one app; ambiguous matches ask the user to select from the catalog.
 - App launch is revalidated against the current launcher-app list before Android receives the launch intent.
 
 ## Package visibility and privacy
