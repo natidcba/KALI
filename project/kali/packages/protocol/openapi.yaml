@@ -1,0 +1,901 @@
+{
+  "info": {
+    "description": "Every authenticated request carries X-Kali-Device, X-Kali-Timestamp, X-Kali-Nonce and X-Kali-Signature (Ed25519 over KALI1\\nMETHOD\\ntarget\\ndevice\\nts\\nnonce\\nsha256(body)). No bearer tokens. See docs/PAIRING_AND_NETWORKING.md.",
+    "title": "KALI Control Plane",
+    "version": "0.1.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/v1/activity": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Audit history for this device",
+        "x-auth": "device:any"
+      }
+    },
+    "/api/v1/agents/enroll": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "[^\\x00-\\x1f\\x7f]+",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "enum": [
+                      "windows",
+                      "linux",
+                      "macos"
+                    ]
+                  },
+                  "public_key": {
+                    "maxLength": 44,
+                    "minLength": 43,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "platform",
+                  "public_key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Enroll a Windows agent (owner-held enrollment token)",
+        "x-auth": "enroll-token"
+      }
+    },
+    "/api/v1/assistant/chat": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agent_id": {
+                    "pattern": "[A-Za-z0-9_-]{8,64}",
+                    "type": "string"
+                  },
+                  "conversation_id": {
+                    "pattern": "[A-Za-z0-9_-]{8,64}",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "incognito": {
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Chat with memory + history; returns PROPOSALS only (never executes)",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/assistant/plan": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agent_id": {
+                    "pattern": "[A-Za-z0-9_-]{8,64}",
+                    "type": "string"
+                  },
+                  "text": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Turn text into validated tool PROPOSALS (never executes)",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/commands/{command_id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "command_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Poll a command",
+        "x-auth": "device:any"
+      }
+    },
+    "/api/v1/commands/{command_id}/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "command_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "envelope": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "envelope"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Confirm a previewed command",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/conversations": {
+      "delete": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Delete ALL saved conversations",
+        "x-auth": "device:phone"
+      },
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "List saved conversations",
+        "x-auth": "device:phone"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Start a saved conversation",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/conversations/{conversation_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Delete one conversation",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Read a conversation",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "List paired devices with presence",
+        "x-auth": "device:any"
+      }
+    },
+    "/api/v1/devices/{device_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Revoke a pairing (or self-revoke)",
+        "x-auth": "device:any"
+      }
+    },
+    "/api/v1/devices/{device_id}/commands": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "envelope": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "envelope"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Send a phone-signed command envelope",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/devices/{device_id}/connect": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Start a session with a PC",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/devices/{device_id}/disconnect": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "End the session",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Liveness probe",
+        "x-auth": "none"
+      }
+    },
+    "/api/v1/memory": {
+      "delete": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Forget everything",
+        "x-auth": "device:phone"
+      },
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "List what the assistant was asked to remember",
+        "x-auth": "device:phone"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Add a memory item (explicit user action)",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/memory/{memory_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Forget one item",
+        "x-auth": "device:phone"
+      }
+    },
+    "/api/v1/pairing/challenges": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Agent creates a one-time pairing code",
+        "x-auth": "device:agent"
+      }
+    },
+    "/api/v1/pairing/complete": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "[^\\x00-\\x1f\\x7f]+",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "enum": [
+                      "android",
+                      "ios",
+                      "windows",
+                      "linux",
+                      "macos",
+                      "other"
+                    ]
+                  },
+                  "pop_sig": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "public_key": {
+                    "maxLength": 44,
+                    "minLength": 43,
+                    "type": "string"
+                  },
+                  "requested_scopes": {
+                    "items": {
+                      "enum": [
+                        "apps.launch",
+                        "device.status",
+                        "files.open",
+                        "files.organize",
+                        "files.read",
+                        "files.transfer",
+                        "media.open",
+                        "web.open"
+                      ]
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "platform",
+                  "public_key",
+                  "requested_scopes",
+                  "pop_sig"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Phone redeems a pairing code",
+        "x-auth": "proof-of-possession"
+      }
+    },
+    "/api/v1/pairing/{pairing_id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Read pairing state",
+        "x-auth": "device:any(pending ok)"
+      }
+    },
+    "/api/v1/pairing/{pairing_id}/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Phone confirms after approval",
+        "x-auth": "device:phone(pending ok)"
+      }
+    },
+    "/api/v1/pairing/{pairing_id}/decision": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approve": {
+                    "type": "boolean"
+                  },
+                  "granted_scopes": {
+                    "items": {
+                      "enum": [
+                        "apps.launch",
+                        "device.status",
+                        "files.open",
+                        "files.organize",
+                        "files.read",
+                        "files.transfer",
+                        "media.open",
+                        "web.open"
+                      ]
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "approve",
+                  "granted_scopes"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Agent owner approves or denies",
+        "x-auth": "device:agent"
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Assistant name, accent colour, voice and privacy settings",
+        "x-auth": "device:phone"
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "accent_color": {
+                    "pattern": "#[0-9a-fA-F]{6}",
+                    "type": "string"
+                  },
+                  "assistant_name": {
+                    "maxLength": 24,
+                    "minLength": 1,
+                    "pattern": "[^\\x00-\\x1f\\x7f<>&\\\"`\\\\]{1,24}",
+                    "type": "string"
+                  },
+                  "auto_run_low_risk": {
+                    "type": "boolean"
+                  },
+                  "memory_enabled": {
+                    "type": "boolean"
+                  },
+                  "power_on": {
+                    "type": "boolean"
+                  },
+                  "save_history": {
+                    "type": "boolean"
+                  },
+                  "voice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "pitch": {
+                        "maximum": 1.5,
+                        "minimum": 0.5,
+                        "type": "number"
+                      },
+                      "profile": {
+                        "enum": [
+                          "feminine_warm",
+                          "masculine_deep",
+                          "neutral"
+                        ]
+                      },
+                      "rate": {
+                        "maximum": 1.5,
+                        "minimum": 0.5,
+                        "type": "number"
+                      },
+                      "voice_name": {
+                        "maxLength": 100,
+                        "pattern": "[^\\x00-\\x1f\\x7f]*",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "volume": {
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "wake_enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Error: {\"error\": {\"code\": str, \"message\": str}}"
+          }
+        },
+        "summary": "Change settings at any time (partial update)",
+        "x-auth": "device:phone"
+      }
+    },
+    "/ws/agent": {
+      "get": {
+        "responses": {
+          "101": {
+            "description": "Switching Protocols"
+          }
+        },
+        "summary": "Agent WebSocket (signed upgrade request). Messages: agent.hello, agent.heartbeat, command.result, pairing.local_revoked <- session.accepted, command.request, command.confirm, pairing.requested, pairing.active, pairing.revoked, session.started, session.ended",
+        "x-auth": "device:agent"
+      }
+    }
+  }
+}

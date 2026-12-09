@@ -1,0 +1,52 @@
+# KALI build status v0.3 (complete inventory)
+
+Original build was tested in a Linux sandbox. Review rerun: Linux, Python 3.13, Node 22. **No Windows, no real Android phone, no Flutter/Android SDK, no Playwright/Chromium in this review runtime, no real microphone or speakers.**
+No APK and no Windows `.exe` exist. Run everything with `python scripts/run_tests.py`.
+
+## How well is it verified?
+| | |
+|---|---|
+| Automated tests (this review rerun) | **330 passed, 5 skipped**: 54 integration/e2e/protocol passed + 1 browser E2E skipped (Playwright/Chromium unavailable) + 84 control plane + 139 PC agent (4 Windows-only DPAPI tests skipped) + 53 web client (Node). Suites were run individually because the combined runner exceeded this environment’s execution window. |
+| Real-browser end-to-end | Reported as passing in the original build environment; **not reverified in this review runtime** because Playwright/Chromium is unavailable. |
+| Cross-language checks | JS and Python reproduce identical signatures, canonical JSON, wake-word decisions (47 phrase cases, 8 state-machine scripts) |
+| Mutation checks | ~110 deliberate breakages of security/privacy logic across all phases; each is caught by a test |
+| Bugs the tests found in my own code (all fixed) | corrupt key file shadowing a good key - theme contrast 4.49:1 - "hey kali <command>" run as the command - slow commands reported failed - **saying "Hey KALI" crashed browsers** - "Bye KALI" ignored mid-speech - toggle states invisible to screen readers - **any PC result containing a float failed signature verification in the phone** - discovery replies suppressed by my own anti-amplification rule - OneDrive online-only files silently downloaded when indexed |
+| **Never run** | Windows (anything), a real Android device, real mic/speech engines/TTS voices, real Spotify, real Ollama, ruff/mypy, any real network between two devices |
+
+## FINISHED and tested
+**Core**: signed-request auth (no bearer tokens), replay/skew protection, one-time pairing with proof-of-possession, owner approval + fingerprints on both screens, per-pairing scopes, revocation (instant, also on the PC), sessions, audit with secret redaction, rate limits, TLS with a name-constrained local CA (OpenSSL-verified), no plaintext off loopback.
+**Master power switch**: server-enforced per phone; off ends live sessions on every PC and refuses connect/commands/chat (423) until switched on; survives reload; web UI releases the microphone.
+**PC tools (19, typed, scoped, audited)**: system status, allowlisted app launch, open URL, **media.open_in_app** (Spotify/YouTube/YouTube Music search from fixed, injection-tested templates), search/preview/open files, **find_and_open**, preview -> confirm -> apply -> undo organisation (never deletes/overwrites), **file download** (chunked, SHA-256 verified) and **upload** (confirmed with name/size/destination, only into `KALI Inbox`, no executables/scripts, never overwrites, hash verified).
+**One-sentence commands**: "open Blinding Lights in Spotify" (opens the search; you press play), "open my latest chemistry pdf", "open chrome", "find ...", etc., from phone *or* PC voice.
+**AI**: tool planner (cannot invoke unregistered tools, ungranted scopes, or skip confirmation; plans are never executions), mock + Ollama adapters (Ollama only vs a fake server), deterministic fallback, outage handling.
+**Memory & history**: per-phone, saved only on explicit request, incognito, history on/off, memory on/off, delete one/all, never audited, bounded.
+**Customisation**: assistant name (wake/sleep phrases follow it), accent colour (any colour, always readable on black), voice profile (female-warm / male-deep / neutral), voice choice, speed, pitch - live, saved server-side.
+**Phone app (web app, black-and-gold)**: pairing, multi-PC selection, connect/disconnect, offline-PC handling (never queued), chat, files (search/open/download/upload), activity, settings, push-to-talk and hands-free "Hey/Bye <name>" (while the app is open), installable, service worker, strict CSP, XSS-tested, results accepted only if signed by the PC key pinned at pairing, changed PC identity blocks commands.
+**PC voice mode (works with NO phone)**: this PC listens for "Hey <name>" itself; off by default; owner-only switch; only 9 low-risk tools; honours tool toggles/pause; rate-limited; audited without transcripts; ignores its own speech; `Bye <name>` cuts in. Tested end-to-end with text input and as real CLI processes.
+**Discovery**: opt-in UDP responder + client (name/URL/cert fingerprint only, nonce-echoed, no amplification, rate-limited). Tested over loopback unicast.
+**Agent**: key protection (passphrase scrypt+AES-GCM tested; DPAPI written), legacy-key migration, portable mode (`--portable`, one folder, tested as real processes), cross-platform test runner, CI workflow.
+
+## WRITTEN but UNVERIFIED (needs a real machine)
+- **Windows DPAPI key protection** (Windows-only tests exist; only CI/your PC can run them).
+- **Windows CI + PyInstaller portable `.exe`** (`.github/workflows/ci.yml`, `scripts/build_windows_agent.ps1`) - push to GitHub to get the first Windows result.
+- **Windows speech**: `SapiTts` (female/male hint via PowerShell, text only on stdin), `VoskSource` (offline mic recognition), `EspeakTts` - argv/behaviour tested, audio never produced.
+- **Hands-free in the web app** with a real mic/voices (tested with a fake speech engine only).
+- **Remote access**: TLS/wss/pinning proven on this machine's non-loopback address only.
+- Everything on `docs/ANDROID_INSTALL.md` (install steps are standard Chrome behaviour, not exercised on a phone).
+
+## LEFT to build (nothing below exists)
+| Priority | Item | Why it's not done / what it needs |
+|---|---|---|
+| 1 | **Native Android app (Flutter/Kotlin) + APK** | needs Flutter/Android SDK. It is the ONLY way to get: listening with the **screen off / app closed** (foreground service with microphone), an always-on wake word, automatic PC discovery on the phone, Android Keystore, push alerts. A web app cannot do these |
+| 2 | **"Works when the phone is off"** | physically impossible for the phone. What exists: the **PC voice mode** (needs only the PC) and the **power switch**. Screen-off/locked phone = item 1 |
+| 3 | **Windows validation** | run CI / your PC; fix what Windows reports (paths, junctions, `os.startfile`, hidden/system attributes, DPAPI) |
+| 4 | **Windows tray + dashboard** (approve pairings, toggles, status without a terminal) and **autostart / installer** | no Windows/GUI toolchain here |
+| 5 | **Camera recognition ("identify anything")** | no vision pipeline: needs a vision model (Ollama llava / a cloud API) + image sanitising + safety rules. Even then it gives *guesses with confidence*, never guaranteed facts; cannot "know everything" |
+| 6 | **Spotify auto-play** | needs Spotify Web API OAuth (+ Premium). Today it opens the search |
+| 7 | Premium voices (ElevenLabs/Piper adapters) | the "sexy" voice is currently only a pitch/pace profile on whatever voices the device has |
+| 8 | End-to-end encryption of results; encryption at rest for history/memory; hardware-backed phone key | results (incl. file paths/contents in transfers) pass through the control plane in the clear; do not use a third-party relay yet |
+| 9 | Swap the hand-written HTTP/WebSocket server for FastAPI/uvicorn | stack deviation from the spec; less battle-tested |
+| 10 | QR scan pairing, phone WebSocket/push, multi-user, lint/type checks, accessibility audit, PC voice integrated into `kali_agent run` + autostart |  |
+
+## Next steps (suggested order)
+1. Push to GitHub -> read the Windows CI result. 2. Install the web app on your phone (`docs/ANDROID_INSTALL.md`) and report what breaks. 3. Turn on PC voice mode on your PC (`kali_agent voice enable`, add Vosk + a model) and try "Hey KALI ...". 4. Build the native Android app on a machine with Flutter/Android Studio - it unlocks screen-off listening.

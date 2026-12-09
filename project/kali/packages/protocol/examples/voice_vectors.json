@@ -1,0 +1,612 @@
+{
+ "_note": "Shared by apps/web (JavaScript) and kali_agent (Python): both wake-word implementations must satisfy every case.",
+ "phrases": [
+  {
+   "text": "hey kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "Hey, Kali!",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "HEY KALI",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey kali.",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hay kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hi kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey callie",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey cali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey kallie",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "okay so hey kali open spotify",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": "open spotify"
+  },
+  {
+   "text": "hey kali open Blinding Lights in Spotify",
+   "name": "Kali",
+   "kind": "wake",
+   "matched": true,
+   "rest": "open blinding lights in spotify"
+  },
+  {
+   "text": "kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hello kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey there",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "the kali linux distribution",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey california",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey kaleidoscope",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "they kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "say hey to kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "bye kali",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "bye kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "Bye, Kali!",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "goodbye kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "good bye kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "buy kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "bye callie",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "bye",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "bye bob",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "kali bye",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "say bye to kali",
+   "name": "KALI",
+   "kind": "sleep",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey aria",
+   "name": "Aria",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey area",
+   "name": "Aria",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey arena",
+   "name": "Aria",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "bye aria",
+   "name": "Aria",
+   "kind": "sleep",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey kali",
+   "name": "Aria",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey ava lin",
+   "name": "Ava Lin",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey ava",
+   "name": "Ava Lin",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey eva",
+   "name": "Eva",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey ava",
+   "name": "Eva",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey ada",
+   "name": "Eva",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "hey jarvis",
+   "name": "Jarvis",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey jarvas",
+   "name": "Jarvis",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  },
+  {
+   "text": "hey jarbas",
+   "name": "Jarvis",
+   "kind": "wake",
+   "matched": false,
+   "rest": ""
+  },
+  {
+   "text": "  H\u00e9y,   KALI!! ",
+   "name": "KALI",
+   "kind": "wake",
+   "matched": true,
+   "rest": ""
+  }
+ ],
+ "sessions": [
+  {
+   "name": "Aria sleeping ignores all but wake",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable",
+     "state": "sleeping"
+    },
+    {
+     "op": "handle",
+     "text": "open spotify",
+     "final": true,
+     "state": "sleeping",
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "delete everything",
+     "final": false,
+     "state": "sleeping",
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "kali",
+     "final": true,
+     "state": "sleeping",
+     "commands": []
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "wake, command, sleep",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": false,
+     "state": "awake"
+    },
+    {
+     "op": "handle",
+     "text": "open blinding lights in spotify",
+     "final": false,
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "open blinding lights in spotify",
+     "final": true,
+     "commands": [
+      "open blinding lights in spotify"
+     ]
+    },
+    {
+     "op": "handle",
+     "text": "bye kali",
+     "final": false,
+     "state": "sleeping"
+    },
+    {
+     "op": "handle",
+     "text": "open notepad",
+     "final": true,
+     "state": "sleeping",
+     "commands": [
+      "open blinding lights in spotify"
+     ]
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "one breath: wake + command",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali open blinding lights in spotify",
+     "final": false,
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "hey kali open blinding lights in spotify",
+     "final": true,
+     "state": "awake",
+     "commands": [
+      "open blinding lights in spotify"
+     ]
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "final hey kali while awake is not a command",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": false
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true,
+     "state": "awake",
+     "commands": []
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "idle timeout and activity reset",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true,
+     "state": "awake"
+    },
+    {
+     "op": "advance",
+     "ms": 20000
+    },
+    {
+     "op": "handle",
+     "text": "status",
+     "final": true,
+     "commands": [
+      "status"
+     ]
+    },
+    {
+     "op": "advance",
+     "ms": 20000,
+     "state": "awake"
+    },
+    {
+     "op": "advance",
+     "ms": 11000,
+     "state": "sleeping"
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "engine duplicates ignored, repeat later ok",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true
+    },
+    {
+     "op": "handle",
+     "text": "status",
+     "final": true,
+     "commands": [
+      "status"
+     ]
+    },
+    {
+     "op": "handle",
+     "text": "Status.",
+     "final": true,
+     "commands": [
+      "status"
+     ]
+    },
+    {
+     "op": "advance",
+     "ms": 5000
+    },
+    {
+     "op": "handle",
+     "text": "status",
+     "final": true,
+     "commands": [
+      "status",
+      "status"
+     ]
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "mute: assistant speaking cannot wake or command itself, but bye cuts in",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true,
+     "state": "awake"
+    },
+    {
+     "op": "mute",
+     "on": true
+    },
+    {
+     "op": "handle",
+     "text": "open notepad",
+     "final": true,
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true,
+     "commands": []
+    },
+    {
+     "op": "handle",
+     "text": "bye kali",
+     "final": false,
+     "state": "sleeping"
+    },
+    {
+     "op": "mute",
+     "on": true
+    },
+    {
+     "op": "handle",
+     "text": "hey kali open notepad",
+     "final": true,
+     "state": "sleeping",
+     "commands": []
+    }
+   ],
+   "assistant_name": "Kali"
+  },
+  {
+   "name": "off means off",
+   "timeout_ms": 30000,
+   "steps": [
+    {
+     "op": "enable"
+    },
+    {
+     "op": "disable",
+     "state": "off"
+    },
+    {
+     "op": "handle",
+     "text": "hey kali",
+     "final": true,
+     "state": "off",
+     "commands": []
+    }
+   ],
+   "assistant_name": "Kali"
+  }
+ ]
+}

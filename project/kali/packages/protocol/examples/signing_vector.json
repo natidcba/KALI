@@ -1,0 +1,143 @@
+{
+  "canonical_json_cases": [
+    {
+      "obj": {
+        "b": 1,
+        "a": [
+          true,
+          false,
+          null,
+          0,
+          -7,
+          9007199254740991
+        ],
+        "c": {
+          "z": "x",
+          "y": ""
+        }
+      },
+      "expected": "{\"a\":[true,false,null,0,-7,9007199254740991],\"b\":1,\"c\":{\"y\":\"\",\"z\":\"x\"}}"
+    },
+    {
+      "obj": {
+        "q": "quote \" backslash \\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f"
+      },
+      "expected": "{\"q\":\"quote \\\" backslash \\\\ slash / tab \\t nl \\n cr \\r bs \\b ff \\f nul \\u0000 bell \\u0007 del \\u007f\"}"
+    },
+    {
+      "obj": {
+        "u": "caf\u00e9 \u65e5\u672c\u8a9e \ud83c\udfb5 \u2028 \u0085"
+      },
+      "expected": "{\"u\":\"caf\\u00e9 \\u65e5\\u672c\\u8a9e \\ud83c\\udfb5 \\u2028 \\u0085\"}"
+    },
+    {
+      "obj": {
+        "tool": "media.open_in_app",
+        "args": {
+          "provider": "spotify",
+          "query": "Blinding Lights \u2014 The Weeknd"
+        }
+      },
+      "expected": "{\"args\":{\"provider\":\"spotify\",\"query\":\"Blinding Lights \\u2014 The Weeknd\"},\"tool\":\"media.open_in_app\"}"
+    },
+    {
+      "obj": [],
+      "expected": "[]"
+    },
+    {
+      "obj": {},
+      "expected": "{}"
+    },
+    {
+      "obj": [
+        [],
+        {},
+        [
+          {}
+        ]
+      ],
+      "expected": "[[],{},[{}]]"
+    }
+  ],
+  "result_envelope": {
+    "payload": {
+      "v": 1,
+      "type": "command.result",
+      "command_id": "cccccccccccccccccccccccccccccccc",
+      "agent_id": "ag_0123456789abcdef",
+      "status": "ok",
+      "data": {
+        "cpu_percent": "12.5",
+        "whole": 3,
+        "last_scan_at": "1700000000.123",
+        "tiny": "0",
+        "nested": [
+          {
+            "p": "99.999"
+          }
+        ],
+        "name": "caf\u00e9"
+      },
+      "error": null,
+      "ts": 1700000000
+    },
+    "sig": "0hYXIwo6pCC_qC74Oem6UIYAMOo7aI6qYKhnnn6kXiOc58OG4izBKOgXezWg6T10ccL2lu-EJQ5eYI02-7EAAQ"
+  },
+  "_note": "Ed25519 (RFC 8032) is deterministic: a correct client must reproduce every 'signature' exactly. base64url without padding.",
+  "phone_seed_b64u": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "phone_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+  "phone_fingerprint": "5647-5AA7-5463-474C-0285",
+  "agent_seed_b64u": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+  "agent_public_key": "Kay64UG8yvCyLhqU000LxzYeUm0L_hLIl5S8kyKWbdc",
+  "http_request": {
+    "method": "POST",
+    "target": "/api/v1/devices/ag_0123456789abcdef/commands?wait=10",
+    "device_id": "ph_0123456789abcdef",
+    "timestamp": 1700000000,
+    "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+    "body": "{\"envelope\":{}}",
+    "signing_string": "KALI1\nPOST\n/api/v1/devices/ag_0123456789abcdef/commands?wait=10\nph_0123456789abcdef\n1700000000\nAAAAAAAAAAAAAAAAAAAAAA\n77e2ffde1324de5d3cdd2395d8403d9c86f3d5995804a7db4c27500a13fdb4ad",
+    "signature": "AgSwNMdIHMo5-sqwxImfdY7QFfrxP2quUqA_2J1bZ3p-XoM8PQFUfqo36hZjo540uml8mDz1eDER-TzgLkF3Bw"
+  },
+  "pairing_proof": {
+    "code_normalized": "ABCD2345",
+    "name": "Galaxy A31",
+    "message": "KALI-PAIR1\nABCD2345\nGalaxy A31\nA6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "signature": "XylCA8haaWa9wUz_tQripeZEJSfiyo4UDdGTIqOwNS-CJ6eWjYf7zgiKkzziD_BPoS8O6GwiQwH4sCpcKRwjAQ"
+  },
+  "command_envelope": {
+    "payload": {
+      "v": 1,
+      "type": "command.request",
+      "command_id": "cccccccccccccccccccccccccccccccc",
+      "agent_id": "ag_0123456789abcdef",
+      "phone_id": "ph_0123456789abcdef",
+      "tool": "files.search",
+      "args": {
+        "query": "chemistry",
+        "limit": 5
+      },
+      "ts": 1700000000,
+      "nonce": "BBBBBBBBBBBBBBBBBBBBBB"
+    },
+    "canonical_payload_json": "{\"agent_id\":\"ag_0123456789abcdef\",\"args\":{\"limit\":5,\"query\":\"chemistry\"},\"command_id\":\"cccccccccccccccccccccccccccccccc\",\"nonce\":\"BBBBBBBBBBBBBBBBBBBBBB\",\"phone_id\":\"ph_0123456789abcdef\",\"tool\":\"files.search\",\"ts\":1700000000,\"type\":\"command.request\",\"v\":1}",
+    "signed_message": "KALI-ENV1\n{\"agent_id\":\"ag_0123456789abcdef\",\"args\":{\"limit\":5,\"query\":\"chemistry\"},\"command_id\":\"cccccccccccccccccccccccccccccccc\",\"nonce\":\"BBBBBBBBBBBBBBBBBBBBBB\",\"phone_id\":\"ph_0123456789abcdef\",\"tool\":\"files.search\",\"ts\":1700000000,\"type\":\"command.request\",\"v\":1}",
+    "envelope": {
+      "payload": {
+        "v": 1,
+        "type": "command.request",
+        "command_id": "cccccccccccccccccccccccccccccccc",
+        "agent_id": "ag_0123456789abcdef",
+        "phone_id": "ph_0123456789abcdef",
+        "tool": "files.search",
+        "args": {
+          "query": "chemistry",
+          "limit": 5
+        },
+        "ts": 1700000000,
+        "nonce": "BBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "sig": "akIZycDHofuK2Zh8xpQ0Eo4vA0QQJsj_U1O671Qj1b0KlAtNLW9l6hPSd2YNDo5JL-Zxaqd2wU6p4vyWFx8GAA"
+    }
+  }
+}

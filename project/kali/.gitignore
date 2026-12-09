@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+admin_secret
+agent_key*
+build/
+dist/
+.dart_tool/
+*.jks
+*.keystore
+local.properties

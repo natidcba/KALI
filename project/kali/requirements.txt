@@ -1,0 +1,9 @@
+# Runtime (control plane + agent + protocol). The control plane itself needs only the first line.
+cryptography>=42
+# Agent extras: system status and file-content extraction (each is optional; the agent reports honestly when one is missing)
+psutil>=5.9
+pypdf>=4
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=0.6.23
+Pillow>=10

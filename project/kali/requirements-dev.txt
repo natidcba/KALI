@@ -1,0 +1,3 @@
+-r requirements.txt
+ruff>=0.5     # not run in the build environment (offline) - run `ruff check .` locally
+mypy>=1.10    # not run in the build environment (offline)
