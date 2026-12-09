@@ -34,9 +34,13 @@ jobs:
           from pathlib import Path
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           content = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
-          if 'android.permission.RECORD_AUDIO' not in content:
-              content = content.replace('<application', permission + '    <application', 1)
+          permissions = [
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+          ]
+          for permission in permissions:
+              if permission.split('"')[1] not in content:
+                  content = content.replace('<application', permission + '\\n    <application', 1)
           manifest.write_text(content)
           PY
       - name: Build debug APK
