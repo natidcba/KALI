@@ -100,7 +100,7 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
         _imageSize = imageSize;
         _status = _recognizedText.isEmpty && _labels.isEmpty && _objects.isEmpty
             ? 'No text or recognizable objects found. Try better lighting and hold the camera steady.'
-            : 'Image analyzed on this device. Nothing was uploaded.';
+            : 'Image analyzed on this device. ${_objects.length} object(s) detected. Nothing was uploaded.';
       });
     } catch (error) {
       if (mounted) {
@@ -362,10 +362,10 @@ class _DetectionPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: math.max(60, rect.width));
+      )..layout(maxWidth: math.max(60.0, rect.width));
       final tag = Rect.fromLTWH(
         rect.left,
-        math.max(0, rect.top - textPainter.height - 5),
+        math.max(0.0, rect.top - textPainter.height - 5),
         textPainter.width + 10,
         textPainter.height + 5,
       );
