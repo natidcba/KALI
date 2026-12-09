@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'protocol/api_client.dart';
 
@@ -186,6 +187,25 @@ class _KaliConversationHistoryPageState
     }
   }
 
+  Future<void> _copyConversation(Map<String, dynamic> conversation) async {
+    if (_messages.isEmpty) return;
+    final title = conversation['title']?.toString() ?? 'KALI conversation';
+    final transcript = <String>[
+      title,
+      '',
+      ..._messages.map((message) {
+        final role = message['role'] == 'user' ? 'You' : 'KALI';
+        final text = message['text']?.toString() ?? '';
+        return '$role: $text';
+      }),
+    ].join('\n\n');
+    await Clipboard.setData(ClipboardData(text: transcript));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Conversation copied to clipboard.')),
+    );
+  }
+
   Future<void> _deleteConversation(Map<String, dynamic> conversation) async {
     final id = conversation['id']?.toString();
     if (id == null || id.isEmpty || _working) return;
@@ -288,6 +308,13 @@ class _KaliConversationHistoryPageState
               ),
         actions: [
           if (selected != null) ...[
+            IconButton(
+              tooltip: 'Copy conversation',
+              onPressed: _working || _messages.isEmpty
+                  ? null
+                  : () => _copyConversation(selected),
+              icon: const Icon(Icons.copy_all_outlined),
+            ),
             IconButton(
               tooltip: 'Rename conversation',
               onPressed: _working ? null : () => _renameConversation(selected),
