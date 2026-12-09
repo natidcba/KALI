@@ -211,8 +211,8 @@ void main() {
         }), 200);
       }),
     );
-    expect(
-      () => client.runTool(
+    await expectLater(
+      client.runTool(
         agentId: 'ag_0123456789abcdef',
         phoneId: 'ph_0123456789abcdef',
         agentPublicKey: signer.publicKeyBase64Url,
