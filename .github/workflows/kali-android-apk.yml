@@ -40,7 +40,7 @@ jobs:
           ]
           for permission in permissions:
               if permission.split('"')[1] not in content:
-                  content = content.replace('<application', permission + '\\n    <application', 1)
+                  content = content.replace('<application', permission + '\n    <application', 1)
           manifest.write_text(content)
           PY
       - name: Build debug APK
