@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kali_mobile/protocol/api_client.dart';
+import 'package:kali_mobile/protocol/canonical_json.dart';
 import 'package:kali_mobile/protocol/ed25519_signer.dart';
 import 'package:kali_mobile/protocol/messages.dart';
 
@@ -124,6 +125,102 @@ void main() {
     expect(captured!.url.path, '/api/v1/devices');
     expect(captured!.headers.containsKey('X-Kali-Signature'), isTrue);
     expect(() => client.pairingStatus('../not-an-id'), throwsArgumentError);
+  });
+
+  test('phone commands are signed and PC results are verified', () async {
+    final signer = await testSigner();
+    http.Request? captured;
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        captured = request;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final envelope = body['envelope'] as Map<String, dynamic>;
+        final command = envelope['payload'] as Map<String, dynamic>;
+        final resultPayload = <String, dynamic>{
+          'v': 1,
+          'type': 'command.result',
+          'command_id': command['command_id'],
+          'agent_id': 'ag_0123456789abcdef',
+          'status': 'ok',
+          'data': {'os': 'Windows'},
+          'error': null,
+          'ts': 1700000000,
+        };
+        final signature = await signer.signText(
+            'KALI-ENV1\n${kaliCanonicalJson(resultPayload)}');
+        return http.Response(jsonEncode({
+          'command_id': command['command_id'],
+          'status': 'completed',
+          'result': {'payload': resultPayload, 'sig': signature},
+        }), 200);
+      }),
+    );
+
+    final result = await client.runTool(
+      agentId: 'ag_0123456789abcdef',
+      phoneId: 'ph_0123456789abcdef',
+      agentPublicKey: signer.publicKeyBase64Url,
+      tool: 'device.get_status',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path,
+        '/api/v1/devices/ag_0123456789abcdef/commands');
+    expect(captured!.url.queryParameters['wait'], '20');
+    expect(captured!.headers.containsKey('X-Kali-Signature'), isTrue);
+    expect(result['status'], 'ok');
+    expect((result['data'] as Map)['os'], 'Windows');
+    client.close();
+  });
+
+  test('rejects a PC result signed by an unexpected key', () async {
+    final signer = await testSigner();
+    final wrongSigner = await KaliEd25519Signer.fromSeed(
+      kaliBase64UrlDecode('AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE'),
+    );
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final command = (body['envelope'] as Map)['payload'] as Map;
+        final payload = <String, dynamic>{
+          'v': 1,
+          'type': 'command.result',
+          'command_id': command['command_id'],
+          'agent_id': 'ag_0123456789abcdef',
+          'status': 'ok',
+          'data': {},
+          'error': null,
+          'ts': 1700000000,
+        };
+        final signature = await wrongSigner.signText(
+            'KALI-ENV1\n${kaliCanonicalJson(payload)}');
+        return http.Response(jsonEncode({
+          'command_id': command['command_id'],
+          'status': 'completed',
+          'result': {'payload': payload, 'sig': signature},
+        }), 200);
+      }),
+    );
+    expect(
+      () => client.runTool(
+        agentId: 'ag_0123456789abcdef',
+        phoneId: 'ph_0123456789abcdef',
+        agentPublicKey: signer.publicKeyBase64Url,
+        tool: 'device.get_status',
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    client.close();
   });
 
   test('rejects plaintext remote server URLs', () async {
