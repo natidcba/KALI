@@ -186,19 +186,29 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       // Explicit remember commands save only what the user asks KALI to keep.
       final memoryDraft = KaliMemoryService.memoryFromCommand(text);
       if (memoryDraft != null) {
-        await KaliMemoryService.instance.add(memoryDraft);
-        await _deliverReply('I saved that to your private KALI memory on this phone. You can review or delete it in KALI memory.');
+        final remoteReply = await _remoteMemoryReply(text);
+        if (remoteReply != null) {
+          await _deliverReply(remoteReply);
+        } else {
+          await KaliMemoryService.instance.add(memoryDraft);
+          await _deliverReply('I saved that to your private KALI memory on this phone. Pair KALI with its server to use memories in AI conversations.');
+        }
         return;
       }
       final lowerMemoryRequest = text.toLowerCase().trim().replaceAll(RegExp(r'[?!.]+$'), '');
       if (lowerMemoryRequest == 'what do you remember' ||
           lowerMemoryRequest == 'show my memories' ||
           lowerMemoryRequest == 'what have you remembered') {
-        final memories = await KaliMemoryService.instance.list();
-        final answer = memories.isEmpty
-            ? 'I do not have any saved memories yet.'
-            : 'Your saved memories are: ' + memories.take(8).map((item) => item.content).join('; ');
-        await _deliverReply(answer);
+        final remoteReply = await _remoteMemoryReply(text);
+        if (remoteReply != null) {
+          await _deliverReply(remoteReply);
+        } else {
+          final memories = await KaliMemoryService.instance.list();
+          final answer = memories.isEmpty
+              ? 'I do not have any saved memories yet.'
+              : 'Your saved memories are: ' + memories.take(8).map((item) => item.content).join('; ');
+          await _deliverReply(answer);
+        }
         return;
       }
 
@@ -291,6 +301,21 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         _speaking = false;
       });
     }
+  }
+
+  Future<String?> _remoteMemoryReply(String text) async {
+    final api = _api;
+    final agentId = _agentId;
+    if (api == null || agentId == null) return null;
+    final response = await api.chat(
+      agentId: agentId,
+      text: text,
+      conversationId: _conversationId,
+    );
+    _conversationId = response['conversation_id']?.toString();
+    final plan = response['plan'] as Map<String, dynamic>;
+    final reply = plan['reply']?.toString().trim();
+    return reply == null || reply.isEmpty ? 'KALI did not return a memory response.' : reply;
   }
 
   bool _matchesWakePhrase(String text) =>
