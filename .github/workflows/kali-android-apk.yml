@@ -43,7 +43,7 @@ jobs:
           for permission in permissions:
               permission_name = permission.split('"')[1]
               if permission_name not in content:
-                  content = content.replace('<application', permission + '\\n    <application', 1)
+                  content = content.replace('<application', permission + '\n    <application', 1)
           if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' not in content:
               receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
@@ -56,7 +56,7 @@ jobs:
                       </intent-filter>
                   </receiver>
               """
-              content = content.replace('</application>', receivers + '\\n</application>')
+              content = content.replace('</application>', receivers + '\n</application>')
           manifest.write_text(content)
           PY
       - name: Build debug APK
