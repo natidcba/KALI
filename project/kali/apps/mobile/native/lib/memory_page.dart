@@ -144,6 +144,49 @@ class _KaliMemoryPageState extends State<KaliMemoryPage> {
     }
   }
 
+  Future<bool> _confirmClearAll(String location) async {
+    return await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _memorySurface,
+        title: Text('Clear all $location memories?'),
+        content: const Text('This permanently deletes every saved note in this location. This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Clear all')),
+        ],
+      ),
+    ) ?? false;
+  }
+
+  Future<void> _clearLocalMemories() async {
+    if (_localMemories.isEmpty || !await _confirmClearAll('phone')) return;
+    setState(() => _busy = true);
+    try {
+      await KaliMemoryService.instance.clear();
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _clearServerMemories() async {
+    final api = _api;
+    if (api == null || _remoteMemories.isEmpty || !await _confirmClearAll('server')) return;
+    setState(() => _busy = true);
+    try {
+      final result = await api.deleteMemory();
+      result.throwIfError();
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<bool?> _confirmDelete() => showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -199,6 +242,18 @@ class _KaliMemoryPageState extends State<KaliMemoryPage> {
     backgroundColor: _memoryBackground,
     appBar: AppBar(title: const Text('KALI memory'), actions: [
       IconButton(tooltip: 'Refresh', onPressed: _loading || _busy ? null : _refresh, icon: const Icon(Icons.refresh_rounded)),
+      PopupMenuButton<String>(
+        enabled: !_loading && !_busy,
+        onSelected: (value) {
+          if (value == 'clear_phone') _clearLocalMemories();
+          if (value == 'clear_server') _clearServerMemories();
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: 'clear_phone', child: Text('Clear all phone memories')),
+          if (_api != null)
+            const PopupMenuItem(value: 'clear_server', child: Text('Clear all server memories')),
+        ],
+      ),
     ]),
     floatingActionButton: FloatingActionButton(
       backgroundColor: _memoryGold, foregroundColor: Colors.black,
