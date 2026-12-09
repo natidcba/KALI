@@ -52,7 +52,7 @@ Automated tests cover phone-only add/list/update/delete, input limits, explicit 
 - Delete-one and clear-all operations require an in-app confirmation. Clearing all history permanently deletes server-side conversations and messages for this phone.
 - If the active conversation is deleted, KALI clears its local active-session pointer so the next chat does not try to continue a deleted server record.
 - Continuing a saved conversation updates the phone's active conversation pointer; the message content remains on the server.
-- Conversation titles currently come from the server's initial title. Renaming is not implemented yet.
+- Conversation titles can be renamed from the history list or an open conversation. The server validates and stores the title for this phone only.
 - If server history is disabled, conversations may not be retained or appear in this screen.
 
 ## Starting a fresh conversation
