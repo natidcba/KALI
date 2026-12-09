@@ -42,7 +42,8 @@ class KaliPhoneActionService {
         if (partial.length > 1) {
           return 'I found several apps matching "$requestedApp". Open Phone apps and choose the exact app.';
         }
-        return 'I could not find a launchable app named "$requestedApp". Open Phone apps to see the available apps.';
+        // Let the paired PC assistant handle non-phone targets such as files and folders.
+        return null;
       } on MissingPluginException {
         return 'Phone app discovery is not available in this build yet.';
       } on PlatformException catch (error) {
