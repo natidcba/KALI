@@ -25,7 +25,20 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
   String _state = 'not_started';
   String? _fingerprint;
   String? _error;
+  List<String> _grantedScopes = [];
+  final Set<String> _requestedScopes = {};
   bool _busy = false;
+
+  static const _permissionInfo = <String, ({String title, String detail})>{
+    'device.status': (title: 'PC status', detail: 'Read basic system status such as OS, CPU, memory and disk.'),
+    'apps.launch': (title: 'Open approved apps', detail: 'View and launch apps already allowlisted by the PC owner.'),
+    'web.open': (title: 'Open websites', detail: 'Open a web address in the PC default browser.'),
+    'media.open': (title: 'Open media searches', detail: 'Open a search in a supported music or video service; does not press play.'),
+    'files.read': (title: 'Search approved files', detail: 'Search and preview files only in folders approved on the PC.'),
+    'files.open': (title: 'Open approved files', detail: 'Open files in the PC default application.'),
+    'files.organize': (title: 'Organize approved folders', detail: 'Preview and apply file organization plans in approved folders. Changes require separate confirmation.'),
+    'files.transfer': (title: 'Transfer files', detail: 'Transfer files through the KALI Inbox and approved roots. Uploads require confirmation.'),
+  };
 
   @override
   void dispose() {
@@ -60,7 +73,7 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
         platform: 'android',
         // Start with no PC permissions. The owner can only grant scopes
         // explicitly requested here; broader access will be added separately.
-        requestedScopes: const <String>[],
+        requestedScopes: _requestedScopes.toList()..sort(),
       );
       result.throwIfError();
       final pairingId = result.body['pairing_id']?.toString();
@@ -80,6 +93,7 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
         _pairingId = pairingId;
         _fingerprint = result.body['phone_fingerprint']?.toString();
         _state = result.body['state']?.toString() ?? 'pending_approval';
+        _grantedScopes = const <String>[];
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendly(error));
@@ -101,13 +115,21 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
       final result = await api.pairingStatus(id);
       result.throwIfError();
       final nextState = result.body['state']?.toString() ?? 'unknown';
+      final granted = result.body['granted_scopes'];
       if (!mounted) return;
-      setState(() => _state = nextState);
+      setState(() {
+        _state = nextState;
+        _grantedScopes = granted is List ? granted.map((v) => v.toString()).toList() : [];
+      });
       if (nextState == 'approved') {
         final confirmed = await api.confirmPairing(id);
         confirmed.throwIfError();
         if (!mounted) return;
-        setState(() => _state = confirmed.body['state']?.toString() ?? 'active');
+        final confirmedScopes = confirmed.body['scopes'];
+        setState(() {
+          _state = confirmed.body['state']?.toString() ?? 'active';
+          _grantedScopes = confirmedScopes is List ? confirmedScopes.map((v) => v.toString()).toList() : _grantedScopes;
+        });
       }
     } catch (error) {
       if (mounted) setState(() => _error = _friendly(error));
@@ -148,16 +170,20 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
             _field(_code, 'One-time pairing code', hint: 'ABCD-1234',
                 enabled: !started),
             const SizedBox(height: 16),
-            if (!started)
+            if (!started) ...[
+              _permissionSelector(),
+              const SizedBox(height: 14),
               FilledButton(
                 onPressed: _busy ? null : _startPairing,
                 child: Text(_busy ? 'Starting…' : 'Request pairing'),
-              )
-            else ...[
+              ),
+            ] else ...[
               _statusCard(),
               const SizedBox(height: 14),
               if (_fingerprint != null)
                 _infoLine('Phone fingerprint', _fingerprint!),
+              if (_state == 'active')
+                _infoLine('Permissions approved by PC owner', _grantedScopes.isEmpty ? 'None' : _grantedScopes.join(' • ')),
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: _busy ? null : _refreshStatus,
@@ -192,8 +218,55 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
             ],
             const SizedBox(height: 20),
             Text(
-              'Security: pairing does not grant PC file or command permissions in this first stage. The PC owner must approve the request. The phone confirms only after approval.',
+              'Security: only permissions you select are requested. The PC owner must approve the request and may grant fewer permissions. The phone confirms only after approval. You can revoke the pairing later.',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.48), fontSize: 12, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _permissionSelector() {
+    return Card(
+      color: _pairSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('PC permissions to request',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 6),
+            const Text(
+              'Everything starts unchecked. Choose only what you need. The PC owner makes the final decision.',
+              style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 8),
+            ..._permissionInfo.entries.map((entry) => CheckboxListTile(
+              value: _requestedScopes.contains(entry.key),
+              onChanged: _busy ? null : (checked) => setState(() {
+                if (checked == true) {
+                  _requestedScopes.add(entry.key);
+                } else {
+                  _requestedScopes.remove(entry.key);
+                }
+              }),
+              activeColor: _pairGold,
+              checkColor: Colors.black,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(entry.value.title,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              subtitle: Text(entry.value.detail,
+                  style: const TextStyle(fontSize: 11, color: Colors.white54)),
+              controlAffinity: ListTileControlAffinity.leading,
+            )),
+            TextButton(
+              onPressed: _busy || _requestedScopes.isEmpty
+                  ? null
+                  : () => setState(_requestedScopes.clear),
+              child: const Text('Clear all permissions'),
             ),
           ],
         ),
