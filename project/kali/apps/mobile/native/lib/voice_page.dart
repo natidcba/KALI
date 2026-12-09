@@ -9,6 +9,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'assistant_preferences.dart';
 import 'conversation_session_store.dart';
 import 'conversation_command.dart';
+import 'conversation_history_page.dart';
 import 'memory_service.dart';
 import 'phone_action_service.dart';
 import 'protocol/api_client.dart';
@@ -332,6 +333,51 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     }
   }
 
+  Future<void> _openConversationHistory() async {
+    final api = _api;
+    if (api == null || _chatBusy) {
+      if (mounted) setState(() => _status =
+          'Pair KALI with its server to browse saved conversations.');
+      return;
+    }
+    final selectedId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => KaliConversationHistoryPage(
+          api: api,
+          activeConversationId: _conversationId,
+        ),
+      ),
+    );
+    if (selectedId == null || !mounted) return;
+    try {
+      final result = await api.conversationMessages(selectedId, limit: 500);
+      result.throwIfError();
+      final raw = result.body['messages'];
+      final messages = raw is List ? raw.whereType<Map>().toList() : <Map>[];
+      final lastAssistant = messages.reversed.firstWhere(
+        (message) => message['role'] == 'assistant',
+        orElse: () => <String, dynamic>{},
+      );
+      final profile = await _profileStore.load();
+      _conversationId = selectedId;
+      if (profile != null) {
+        await KaliConversationSessionStore.save(
+          serverUrl: profile.serverUrl,
+          deviceId: profile.deviceId,
+          conversationId: selectedId,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _reply = lastAssistant['text']?.toString() ?? '';
+        _status = 'Saved conversation restored. Continue whenever you are ready.';
+      });
+    } catch (_) {
+      if (mounted) setState(() =>
+          _status = 'Could not restore that saved conversation.');
+    }
+  }
+
   Future<void> _startNewConversation() async {
     _conversationId = null;
     await KaliConversationSessionStore.clear();
@@ -553,6 +599,12 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
               onPressed: _chatBusy ? null : _startNewConversation,
               icon: const Icon(Icons.add_comment_rounded),
               label: const Text('New conversation'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _chatBusy || _api == null ? null : _openConversationHistory,
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('Conversation history'),
             ),
             if (_reply.isNotEmpty) ...[
               const SizedBox(height: 14),
