@@ -190,7 +190,17 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         await _deliverReply('Okay. I will remind you to ${reminderDraft.title} on $when at ${TimeOfDay.fromDateTime(reminderDraft.scheduledAt).format(context)}.');
         return;
       }
-      if (RegExp(r'^(what are )?(my )?(reminders|schedule)( for today)?\\??
+      final lowerRequest = text.trim().toLowerCase();
+      if (lowerRequest == 'what are my reminders' || lowerRequest == 'my reminders' ||
+          lowerRequest == 'what is my schedule' || lowerRequest == 'what is my schedule for today') {
+        final reminders = await KaliReminderService.instance.list();
+        final pending = reminders.where((item) => !item.completed && item.scheduledAt.isAfter(DateTime.now())).toList();
+        final summary = pending.isEmpty
+            ? 'You have no upcoming reminders.'
+            : 'Your upcoming reminders are: ' + pending.take(5).map((item) => item.title + ', ' + TimeOfDay.fromDateTime(item.scheduledAt).format(context)).join('; ');
+        await _deliverReply(summary);
+        return;
+      }
       if (phoneReply != null) {
         await _deliverReply(phoneReply);
         return;
