@@ -3,6 +3,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'assistant_settings_page.dart';
 import 'camera_scan_page.dart';
 import 'devices_page.dart';
 import 'pairing_page.dart';
@@ -350,14 +351,23 @@ class _SettingsPage extends StatelessWidget {
         title: 'Settings',
         subtitle: 'Control KALI’s access and behavior.',
         child: Column(
-          children: const [
-            _SettingTile(icon: Icons.lock_outline_rounded, title: 'Security & permissions', subtitle: 'Device keys and approvals'),
-            SizedBox(height: 10),
-            _SettingTile(icon: Icons.mic_none_rounded, title: 'Voice activation', subtitle: 'Push-to-talk first; wake word is optional'),
-            SizedBox(height: 10),
-            _SettingTile(icon: Icons.power_settings_new_rounded, title: 'KALI master switch', subtitle: 'Pause assistant connections'),
-            SizedBox(height: 10),
-            _SettingTile(icon: Icons.info_outline_rounded, title: 'About KALI', subtitle: 'Native Android app · v0.4'),
+          children: [
+            _SettingTile(
+              icon: Icons.person_outline_rounded,
+              title: 'Assistant identity',
+              subtitle: 'Change name, wake phrase and greeting',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const KaliAssistantSettingsPage()),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const _SettingTile(icon: Icons.lock_outline_rounded, title: 'Security & permissions', subtitle: 'Device keys and approvals'),
+            const SizedBox(height: 10),
+            const _SettingTile(icon: Icons.mic_none_rounded, title: 'Voice activation', subtitle: 'Push-to-talk is active; background wake word is not enabled yet'),
+            const SizedBox(height: 10),
+            const _SettingTile(icon: Icons.power_settings_new_rounded, title: 'KALI master switch', subtitle: 'Pause assistant connections'),
+            const SizedBox(height: 10),
+            const _SettingTile(icon: Icons.info_outline_rounded, title: 'About KALI', subtitle: 'Native Android app · v0.4'),
           ],
         ),
       );
@@ -415,14 +425,16 @@ class _ActionTile extends StatelessWidget {
 }
 
 class _SettingTile extends StatelessWidget {
-  const _SettingTile({required this.icon, required this.title, required this.subtitle});
+  const _SettingTile({required this.icon, required this.title, required this.subtitle, this.onTap});
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
         child: ListTile(
+          onTap: onTap,
           leading: Icon(icon, color: _gold),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
