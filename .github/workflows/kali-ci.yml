@@ -19,10 +19,6 @@ jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    env:
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
-      TMPDIR: ${{ runner.temp }}
     strategy:
       fail-fast: false
       matrix:
@@ -42,16 +38,16 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Run complete test suite
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: python scripts/run_tests.py -v
 
   windows-agent-exe:
     name: Windows portable agent build
     needs: tests
     runs-on: windows-latest
-    env:
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
-      TMPDIR: ${{ runner.temp }}
     defaults:
       run:
         working-directory: project/kali
@@ -67,10 +63,17 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
       - name: Build portable Windows agent
         shell: powershell
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: powershell -ExecutionPolicy Bypass -File scripts/build_windows_agent.ps1
       - name: Smoke test portable executable
         shell: powershell
         env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
           KALI_KEY_PASSPHRASE: ci-smoke-test-pass
         run: |
           Set-Location dist\kali-agent-portable
