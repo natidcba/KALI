@@ -89,3 +89,15 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - GitHub Actions runs for both commits ended in failure within seconds. GitHub's run/job API exposed no step list or log URL, and the log endpoint returned BlobNotFound. The cause is unknown; do not interpret this as a successful build or a confirmed source-level failure.
 - No new Android APK was produced or verified. The latest successful APK artifact predates the reminder changes and must not be presented as containing these features.
 - Next engineering step: restore actionable CI diagnostics, then implement a native Android app catalog with narrowly scoped package visibility and package-manager launch support. Test on a real Android device before claiming installed-app discovery works.
+
+
+## 2026-12-09 — Native Android installed-app discovery milestone
+
+- Added `apps/mobile/native/android_templates/MainActivity.kt`, a Kotlin method-channel bridge with `listLaunchableApps` and `launchApp`.
+- The native catalog uses Android PackageManager launcher intent queries and revalidates a package against the launchable list before opening it.
+- Updated the Android build workflow to generate the Android project with package `com.negusdigital.kali`, install the Kotlin activity template, and declare a narrow launcher-activity `<queries>` filter. No `QUERY_ALL_PACKAGES` permission is requested.
+- Added Flutter app catalog service and a searchable Phone apps page. Added a home-screen entry.
+- Replaced the fixed phone app command allowlist with matching against the actual launchable app list. Exact matches are preferred; a partial label match launches only when it is unique. Ambiguous requests ask the user to choose.
+- Added parser tests in `test/installed_apps_service_test.dart` and feature notes in `apps/mobile/native/docs/ANDROID_APP_DISCOVERY.md`.
+- Important: the Kotlin file is copied into the generated Android project during CI. It is not a directly installable Android source tree in the repository.
+- Verification is pending. No claim of a successful APK or real-device test until GitHub Actions succeeds and the app is tested on an Android 12 phone.
