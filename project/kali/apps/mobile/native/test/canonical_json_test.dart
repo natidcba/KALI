@@ -3,7 +3,7 @@ import 'package:kali_mobile/protocol/canonical_json.dart';
 
 void main() {
   group('KALI canonical JSON', () {
-    test('sorts nested object keys and preserves array order', () {
+    test('matches signing vector: sorted nested keys and safe integers', () {
       final value = {
         'b': 1,
         'a': [true, false, null, 0, -7, 9007199254740991],
@@ -15,22 +15,34 @@ void main() {
       );
     });
 
-    test('matches Python ensure_ascii escaping', () {
+    test('matches signing vector: all JSON control escapes', () {
+      const value = 'quote " backslash \\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f';
       expect(
-        kaliCanonicalJson({'u': 'café 日本語 🎵'}),
-        r'{"u":"caf\u00e9 \u65e5\u672c\u8a9e \ud83c\udfb5"}',
+        kaliCanonicalJson({'q': value}),
+        r'{"q":"quote \" backslash \\\\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f"}',
       );
     });
 
-    test('escapes JSON control characters and quotes', () {
+    test('matches signing vector: non-ASCII and supplementary Unicode', () {
       expect(
-        kaliCanonicalJson({'q': 'quote " slash / tab \t nl \n cr \r'}),
-        r'{"q":"quote \" slash / tab \t nl \n cr \r"}',
+        kaliCanonicalJson({'u': 'café 日本語 🎵   '}),
+        r'{"u":"caf\u00e9 \u65e5\u672c\u8a9e \ud83c\udfb5 \u2028 \u0085"}',
       );
     });
 
-    test('supports empty objects and nested arrays', () {
+    test('matches signing vector: nested tool payload', () {
+      expect(
+        kaliCanonicalJson({
+          'tool': 'media.open_in_app',
+          'args': {'provider': 'spotify', 'query': 'Blinding Lights — The Weeknd'},
+        }),
+        r'{"args":{"provider":"spotify","query":"Blinding Lights \u2014 The Weeknd"},"tool":"media.open_in_app"}',
+      );
+    });
+
+    test('supports empty objects, arrays, and nested arrays', () {
       expect(kaliCanonicalJson({}), '{}');
+      expect(kaliCanonicalJson([]), '[]');
       expect(kaliCanonicalJson([[], {}, [{}]]), '[[],{},[{}]]');
     });
 
@@ -39,7 +51,7 @@ void main() {
       expect(() => kaliCanonicalJson(9007199254740992), throwsArgumentError);
     });
 
-    test('rejects non-ASCII object keys', () {
+    test('rejects non-ASCII object keys, matching the web signer', () {
       expect(() => kaliCanonicalJson({'é': 1}), throwsArgumentError);
     });
   });
