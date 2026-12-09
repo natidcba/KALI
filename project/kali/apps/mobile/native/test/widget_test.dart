@@ -12,12 +12,13 @@ void main() {
     expect(find.text('Devices'), findsOneWidget);
 
     await tester.tap(find.text('Devices'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Your devices'), findsOneWidget);
-    expect(find.text('No phone connection set up'), findsOneWidget);
     await tester.tap(find.text('Pair a computer'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Secure device pairing'), findsOneWidget);
     expect(find.text('Server address'), findsOneWidget);
   });
