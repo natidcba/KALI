@@ -403,7 +403,19 @@ class _SettingTile extends StatelessWidget {
       );
 }
 
-void _showDevicesHint(BuildContext context) {\n  showDialog<void>(\n    context: context,\n    builder: (context) => AlertDialog(\n      backgroundColor: _surface,\n      title: const Text('Manage your computers'),\n      content: const Text('Open the Devices tab to view and manage paired computers.'),\n      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],\n    ),\n  );\n}\n\nvoid _showNotReady(BuildContext context) {
+void _showDevicesHint(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: _surface,
+      title: const Text('Manage your computers'),
+      content: const Text('Open the Devices tab to view and manage paired computers.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
+    ),
+  );
+}
+
+void _showNotReady(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
