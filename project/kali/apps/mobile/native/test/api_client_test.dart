@@ -267,6 +267,48 @@ void main() {
     client.close();
   });
 
+  test('memory and privacy settings use the signed personal API routes', () async {
+    final signer = await testSigner();
+    final requests = <http.Request>[];
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/settings' && request.method == 'GET') {
+          return http.Response('{"memory_enabled":true}', 200);
+        }
+        if (request.url.path == '/api/v1/memory' && request.method == 'GET') {
+          return http.Response('{"items":[]}', 200);
+        }
+        return http.Response('{"ok":true}', 200);
+      }),
+    );
+
+    final settings = await client.settings();
+    final memories = await client.memories();
+    await client.updateSettings({'memory_enabled': false});
+    await client.addMemory('I prefer step-by-step explanations.');
+    await client.deleteMemory('mm_0123456789abcdef');
+
+    expect(settings.body['memory_enabled'], isTrue);
+    expect(memories.body['items'], isEmpty);
+    expect(requests.map((r) => r.url.path), [
+      '/api/v1/settings',
+      '/api/v1/memory',
+      '/api/v1/settings',
+      '/api/v1/memory',
+      '/api/v1/memory/mm_0123456789abcdef',
+    ]);
+    expect(requests.every((r) => r.headers.containsKey('X-Kali-Signature')), isTrue);
+    expect(jsonDecode(requests[2].body), {'memory_enabled': false});
+    expect(jsonDecode(requests[3].body), {'text': 'I prefer step-by-step explanations.'});
+    client.close();
+  });
+
   test('rejects plaintext remote server URLs', () async {
     final signer = await testSigner();
     expect(
