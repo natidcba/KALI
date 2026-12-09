@@ -141,7 +141,8 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Added API tests for route paths, request signing, title payload, message limit query, and invalid IDs.
 - Added a black-and-gold Conversation history screen to browse saved chats, read messages, continue a selected chat, delete one chat, or clear all history. Destructive actions require confirmation.
 - Added a Conversation history entry point to the Voice page. Continuing a saved chat restores its server conversation ID as the active session.
-- Rename is not yet supported by the current control-plane API and is intentionally not exposed in the UI.
+- Added owner-scoped conversation renaming through a signed PATCH route, request validation, API tests, and matching OpenAPI schema.
+- Added rename actions from both the conversation list and open conversation view; titles are limited to 80 characters and whitespace is normalized.
 - Verification pending: GitHub Actions is still failing before job steps/logs are available. No APK or physical Android test is claimed.
 
 ## 2026-12-10 — start a fresh conversation
