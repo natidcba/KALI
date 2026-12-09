@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
 import 'protocol/phone_profile_store.dart';
+import 'protocol/messages.dart';
 
 const _pairGold = Color(0xFFD6AE55);
 const _pairSurface = Color(0xFF15171C);
@@ -24,7 +25,9 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
   String? _pairingId;
   String _state = 'not_started';
   String? _fingerprint;
+  String? _pcFingerprint;
   String? _error;
+  bool _fingerprintsVerified = false;
   List<String> _grantedScopes = [];
   final Set<String> _requestedScopes = {};
   bool _busy = false;
@@ -92,6 +95,8 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
       setState(() {
         _pairingId = pairingId;
         _fingerprint = result.body['phone_fingerprint']?.toString();
+        _pcFingerprint = null;
+        _fingerprintsVerified = false;
         _state = result.body['state']?.toString() ?? 'pending_approval';
         _grantedScopes = const <String>[];
       });
@@ -116,21 +121,45 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
       result.throwIfError();
       final nextState = result.body['state']?.toString() ?? 'unknown';
       final granted = result.body['granted_scopes'];
+      final agent = result.body['agent'];
+      final publicKey = agent is Map ? agent['public_key']?.toString() : null;
+      final serverFingerprint = agent is Map ? agent['fingerprint']?.toString() : null;
+      String? verifiedPcFingerprint;
+      if (publicKey != null && serverFingerprint != null) {
+        final computed = kaliPublicKeyFingerprint(publicKey);
+        if (computed != serverFingerprint) {
+          throw const FormatException('PC identity fingerprint mismatch. Pairing stopped.');
+        }
+        verifiedPcFingerprint = computed;
+      }
       if (!mounted) return;
       setState(() {
         _state = nextState;
+        _pcFingerprint = verifiedPcFingerprint;
+        _fingerprintsVerified = false;
         _grantedScopes = granted is List ? granted.map((v) => v.toString()).toList() : [];
       });
-      if (nextState == 'approved') {
-        final confirmed = await api.confirmPairing(id);
-        confirmed.throwIfError();
-        if (!mounted) return;
-        final confirmedScopes = confirmed.body['scopes'];
-        setState(() {
-          _state = confirmed.body['state']?.toString() ?? 'active';
-          _grantedScopes = confirmedScopes is List ? confirmedScopes.map((v) => v.toString()).toList() : _grantedScopes;
-        });
-      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendly(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmPairing() async {
+    final api = _api;
+    final id = _pairingId;
+    if (_busy || api == null || id == null || !_fingerprintsVerified) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      final confirmed = await api.confirmPairing(id);
+      confirmed.throwIfError();
+      final scopes = confirmed.body['scopes'];
+      if (!mounted) return;
+      setState(() {
+        _state = confirmed.body['state']?.toString() ?? 'active';
+        _grantedScopes = scopes is List ? scopes.map((v) => v.toString()).toList() : [];
+      });
     } catch (error) {
       if (mounted) setState(() => _error = _friendly(error));
     } finally {
@@ -181,7 +210,25 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
               _statusCard(),
               const SizedBox(height: 14),
               if (_fingerprint != null)
-                _infoLine('Phone fingerprint', _fingerprint!),
+                _infoLine('Phone fingerprint — compare with the PC screen', _fingerprint!),
+              if (_pcFingerprint != null)
+                _infoLine('PC fingerprint — compare with the PC identity', _pcFingerprint!),
+              if (_state == 'approved') ...[
+                CheckboxListTile(
+                  value: _fingerprintsVerified,
+                  onChanged: _busy || _pcFingerprint == null ? null : (value) => setState(() => _fingerprintsVerified = value == true),
+                  activeColor: _pairGold,
+                  title: const Text('I checked both fingerprints and they match.'),
+                  subtitle: const Text('If either fingerprint differs, cancel pairing.'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                FilledButton.icon(
+                  onPressed: _busy || !_fingerprintsVerified ? null : _confirmPairing,
+                  icon: const Icon(Icons.verified_user_outlined),
+                  label: const Text('Confirm secure pairing'),
+                ),
+              ],
               if (_state == 'active')
                 _infoLine('Permissions approved by PC owner', _grantedScopes.isEmpty ? 'None' : _grantedScopes.join(' • ')),
               const SizedBox(height: 14),
@@ -197,6 +244,8 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
                     _api = null;
                     _pairingId = null;
                     _fingerprint = null;
+                    _pcFingerprint = null;
+                    _fingerprintsVerified = false;
                     _state = 'not_started';
                     _error = null;
                   });
@@ -295,8 +344,8 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
   Widget _statusCard() {
     final (label, detail, icon) = switch (_state) {
       'pending_approval' => ('Waiting for PC approval', 'Approve this phone on the trusted PC before continuing.', Icons.hourglass_top_rounded),
-      'approved' => ('Approved', 'The PC approved this request. Confirming the pairing…', Icons.verified_outlined),
-      'active' => ('Paired successfully', 'The phone is now registered. No PC control permissions have been granted.', Icons.check_circle_outline_rounded),
+      'approved' => ('Approved — verify fingerprints', 'Compare the PC and phone fingerprints on both screens before confirming.', Icons.verified_outlined),
+      'active' => ('Paired successfully', 'The phone is registered with the permissions approved by the PC owner.', Icons.check_circle_outline_rounded),
       'denied' => ('Request denied', 'The PC owner declined this pairing request.', Icons.cancel_outlined),
       'expired' => ('Request expired', 'Create a new one-time code on the PC and start again.', Icons.timer_off_outlined),
       'cancelled' || 'locked' => ('Pairing unavailable', 'The PC pairing request is no longer valid.', Icons.lock_outline_rounded),
