@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -107,9 +109,11 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
           if (result.finalResult) _status = 'Speech captured. You can edit it below.';
         });
       },
-      listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 4),
-      partialResults: true,
+      listenOptions: stt.SpeechListenOptions(
+        listenFor: const Duration(seconds: 30),
+        pauseFor: const Duration(seconds: 4),
+        partialResults: true,
+      ),
     );
   }
 
@@ -229,7 +233,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
               const Text('English voice', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedVoice,
+                initialValue: _selectedVoice,
                 isExpanded: true,
                 decoration: InputDecoration(
                   filled: true, fillColor: _voiceSurface,
