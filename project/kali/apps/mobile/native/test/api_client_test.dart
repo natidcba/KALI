@@ -57,7 +57,7 @@ void main() {
       code: 'ABCD-2345',
       deviceName: 'Galaxy A31',
       platform: 'android',
-      requestedScopes: ['device.status', 'files.read'],
+      requestedScopes: const <String>[],
     );
 
     expect(result.isSuccess, isTrue);
