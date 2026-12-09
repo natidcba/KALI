@@ -41,9 +41,23 @@ jobs:
               '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
           ]
           for permission in permissions:
-              if permission.split('"')[1] not in content:
-                  content = content.replace('<application', permission + '\n    <application', 1)
-          receivers = '''\n              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n                  <intent-filter>\n                      <action android:name="android.intent.action.BOOT_COMPLETED" />\n                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n                  </intent-filter>\n              </receiver>\n          '''\n          if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' not in content:\n              content = content.replace('</application>', receivers + '\\n</application>')\n          manifest.write_text(content)
+              permission_name = permission.split('"')[1]
+              if permission_name not in content:
+                  content = content.replace('<application', permission + '\\n    <application', 1)
+          if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' not in content:
+              receivers = """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      </intent-filter>
+                  </receiver>
+              """
+              content = content.replace('</application>', receivers + '\\n</application>')
+          manifest.write_text(content)
           PY
       - name: Build debug APK
         run: flutter build apk --debug
