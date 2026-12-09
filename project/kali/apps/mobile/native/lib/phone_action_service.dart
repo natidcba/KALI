@@ -1,7 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
 class KaliPhoneActionService {
-  static final _openApp = RegExp(r'^(?:please\\s+)?(?:open|launch|start)\\s+(spotify|youtube music|youtube)$', caseSensitive: false);
+  static final _openApp = RegExp(r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube)$', caseSensitive: false);
   static final _googleSearch = RegExp(
     r'^(?:please\\s+)?(?:search|look up|google)\\s+(?:for\\s+)?(.+?)\\s+(?:on|using|with)\\s+google$',
     caseSensitive: false,
