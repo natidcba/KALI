@@ -348,7 +348,16 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         ),
       ),
     );
-    if (selectedId == null || !mounted) return;
+    if (!mounted || selectedId == null) return;
+    if (selectedId.isEmpty) {
+      _conversationId = null;
+      await KaliConversationSessionStore.clear();
+      if (mounted) setState(() {
+        _reply = '';
+        _status = 'Saved active conversation deleted. A new chat is ready.';
+      });
+      return;
+    }
     try {
       final result = await api.conversationMessages(selectedId, limit: 500);
       result.throwIfError();
