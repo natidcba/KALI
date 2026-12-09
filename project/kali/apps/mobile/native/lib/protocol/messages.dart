@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
+import 'canonical_json.dart';
+
 /// Protocol helpers mirrored from apps/web/public/js/crypto.js.
 String kaliBase64UrlEncode(List<int> bytes) {
   return base64Url.encode(bytes).replaceAll('=', '');
