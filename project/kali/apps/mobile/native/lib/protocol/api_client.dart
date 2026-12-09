@@ -94,6 +94,85 @@ class KaliApiClient {
     }, signed: false);
   }
 
+  Future<KaliApiResult> pairingStatus(String pairingId) =>
+      request('GET', '/api/v1/pairing/${_safeId(pairingId)}');
+
+  Future<KaliApiResult> confirmPairing(String pairingId) =>
+      request('POST', '/api/v1/pairing/${_safeId(pairingId)}/confirm',
+          body: <String, dynamic>{});
+
+  Future<KaliApiResult> devices() => request('GET', '/api/v1/devices');
+
+  Future<KaliApiResult> connectToPc(String deviceId) =>
+      request('POST', '/api/v1/devices/${_safeId(deviceId)}/connect');
+
+  Future<KaliApiResult> disconnectFromPc(String deviceId) =>
+      request('POST', '/api/v1/devices/${_safeId(deviceId)}/disconnect');
+
+  Future<KaliApiResult> revokeDevice(String deviceId) =>
+      request('DELETE', '/api/v1/devices/${_safeId(deviceId)}');
+
+  static String _safeId(String value) {
+    if (!RegExp(r'^[A-Za-z0-9_-]{8,64}      {Map<String, dynamic>? body, bool signed = true}) async {
+    final verb = method.toUpperCase();
+    if (!target.startsWith('/') || target.contains('#')) {
+      throw ArgumentError.value(target, 'target',
+          'must begin with / and contain no URL fragment');
+    }
+    final bodyBytes =
+        body == null ? <int>[] : utf8.encode(kaliCanonicalJson(body));
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (body != null) headers['Content-Type'] = 'application/json';
+    if (signed) {
+      final timestamp = _clock();
+      final nonce = _nonceFactory();
+      final signingText = kaliRequestSigningString(
+        method: verb,
+        target: target,
+        deviceId: deviceId,
+        timestamp: timestamp,
+        nonce: nonce,
+        bodyBytes: bodyBytes,
+      );
+      headers.addAll({
+        'X-Kali-Device': deviceId,
+        'X-Kali-Timestamp': timestamp.toString(),
+        'X-Kali-Nonce': nonce,
+        'X-Kali-Signature': await signer.signText(signingText),
+      });
+    }
+    final request = http.Request(verb, baseUri.resolve(target))
+      ..headers.addAll(headers);
+    if (verb != 'GET' && bodyBytes.isNotEmpty) request.bodyBytes = bodyBytes;
+    final streamed = await _http.send(request);
+    final response = await http.Response.fromStream(streamed);
+    Map<String, dynamic> decoded;
+    try {
+      final value = jsonDecode(response.body.isEmpty ? '{}' : response.body);
+      decoded = value is Map<String, dynamic>
+          ? value
+          : <String, dynamic>{'data': value};
+    } on FormatException {
+      decoded = <String, dynamic>{
+        'error': <String, dynamic>{
+          'code': 'non_json',
+          'message': 'KALI returned an invalid JSON response.',
+        }
+      };
+    }
+    return KaliApiResult(response.statusCode, decoded);
+  }
+
+  void close() {
+    if (_ownsHttp) _http.close();
+  }
+}
+).hasMatch(value)) {
+      throw ArgumentError.value(value, 'id', 'is not a valid KALI identifier');
+    }
+    return value;
+  }
+
   Future<KaliApiResult> request(String method, String target,
       {Map<String, dynamic>? body, bool signed = true}) async {
     final verb = method.toUpperCase();
