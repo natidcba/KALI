@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
+import 'protocol/phone_profile_store.dart';
 
 const _pairGold = Color(0xFFD6AE55);
 const _pairSurface = Color(0xFF15171C);
@@ -45,12 +46,14 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
 
   Future<void> _startPairing() async {
     if (_busy) return;
+    KaliApiClient? pendingClient;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final client = await _clientFor('pending-phone');
+      pendingClient = client;
       final result = await client.completePairing(
         code: _code.text.trim(),
         deviceName: 'KALI Android phone',
@@ -67,6 +70,9 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
       }
       final signedClient = await _clientFor(phoneId);
       client.close();
+      pendingClient = null;
+      await KaliPhoneProfileStore().save(KaliPhoneProfile(
+        serverUrl: _server.text.trim(), deviceId: phoneId));
       _api?.close();
       _api = signedClient;
       if (!mounted) return;
@@ -78,6 +84,7 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
     } catch (error) {
       if (mounted) setState(() => _error = _friendly(error));
     } finally {
+      pendingClient?.close();
       if (mounted) setState(() => _busy = false);
     }
   }
