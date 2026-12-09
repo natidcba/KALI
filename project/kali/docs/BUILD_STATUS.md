@@ -134,6 +134,16 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Wired both normal chat and explicit remote memory chat/recall to update the saved pointer.
 - Verification pending: this environment has no Flutter/Dart SDK. The GitHub Actions run for commit `54b2e8a` failed across all four matrix jobs within seconds, with no steps or logs exposed. This feature has been committed but is not yet compiled or tested on the Galaxy A31.
 
+## 2026-12-10 — saved conversation history controls
+
+- Confirmed the control plane already provides phone-scoped create/list/read/delete-one/delete-all conversation routes, backed by per-phone database records and message ownership checks.
+- Added signed mobile API methods for creating, listing, reading (up to 500 messages), deleting one conversation, and clearing all conversations. IDs are validated before being placed in route paths.
+- Added API tests for route paths, request signing, title payload, message limit query, and invalid IDs.
+- Added a black-and-gold Conversation history screen to browse saved chats, read messages, continue a selected chat, delete one chat, or clear all history. Destructive actions require confirmation.
+- Added a Conversation history entry point to the Voice page. Continuing a saved chat restores its server conversation ID as the active session.
+- Rename is not yet supported by the current control-plane API and is intentionally not exposed in the UI.
+- Verification pending: GitHub Actions is still failing before job steps/logs are available. No APK or physical Android test is claimed.
+
 ## 2026-12-10 — start a fresh conversation
 
 - Added explicit "new chat" / "start a new conversation" command recognition with tests that avoid matching ordinary discussion.
