@@ -112,12 +112,13 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 
 ## 2026-12-09 — user-controlled local memory milestone
 
-- Added a phone-local memory store with explicit add, list, update, and delete operations; capped at 50 notes and 500 characters per note.
-- Added a KALI memory screen reachable from Home, with manual add/edit/delete controls.
-- Added explicit remember/save commands in the voice/chat input, including "Hey Kali, remember that I prefer short explanations".
-- Added local recall phrases: "What do you remember?", "Show my memories", and "What have you remembered?" (speaks up to eight saved notes).
-- Added automated tests for persistence operations, input limits, and command parsing.
-- Privacy boundary: notes remain in the phone app's SharedPreferences. They are not synced to PC or included in remote AI requests. SharedPreferences is not encrypted memory; users should not save passwords or secrets.
-- Added the mobile app memory documentation.
-- Verification remains pending: GitHub Actions jobs continue to fail within seconds with no reported steps or retrievable logs; no APK has been verified and no physical Galaxy A31 test has been performed.
-- Next: stabilize CI/build first, then design a separate explicit opt-in to share selected memories with the remote AI assistant. Do not silently upload local memory.
+- Added a phone-local memory store with explicit add/list/update/delete operations, capped at 50 notes and 500 characters per note.
+- Added a KALI memory screen reachable from Home, with separate phone-only and paired-server memory sections.
+- Added signed mobile API methods for server memory CRUD and the server-side memory privacy setting.
+- Paired-server voice commands now use the existing control-plane memory handler; the server can include those user-approved notes in normal AI replies while memory use is enabled. Incognito requests skip memory on the server.
+- Unpaired/offline explicit remember commands fall back to phone-only memory. Local notes are not uploaded automatically.
+- Added a switch to disable server memory use without deleting saved notes, plus add/edit/delete controls for server and local notes.
+- Added automated tests for local persistence, input limits, explicit command parsing, and signed memory/settings API requests.
+- Privacy boundary: local SharedPreferences notes are not encrypted; do not save passwords or recovery secrets. Server memory is scoped to the paired phone and depends on the user's control-plane deployment and storage configuration.
+- Verification remains pending: GitHub Actions jobs fail within seconds with empty step lists, runner ID 0, and no retrievable logs; no APK has been verified and no physical Galaxy A31 test has been performed.
+- Next: restore a functioning GitHub Actions runner, then build and test the Android app before adding more background or cross-device capabilities.
