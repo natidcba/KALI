@@ -10,6 +10,7 @@ The active project is in [`project/kali/`](project/kali/README.md).
 - [Security status](project/kali/docs/SECURITY_STATUS.md)
 - [Quick start](project/kali/docs/QUICKSTART.md)
 - [Native Android app status](project/kali/apps/mobile/README.md)
+- [Flutter native app source](project/kali/apps/mobile/native/README.md)
 
 ## Current status
 
