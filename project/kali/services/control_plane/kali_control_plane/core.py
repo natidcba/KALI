@@ -438,6 +438,19 @@ class ControlPlane:
         self.db.execute("INSERT INTO conversations(id,phone_id,title,created_at,updated_at) VALUES(?,?,?,?,?)", (cid, phone["id"], title[:80], self.now(), self.now()))
         return {"conversation_id": cid, "title": title[:80]}
 
+    def rename_conversation(self, phone, cid: str, title: str) -> dict:
+        self._phone_only(phone)
+        self._own_conversation(phone, cid)
+        title = " ".join(title.split())
+        if not title or len(title) > 80:
+            raise ApiError(400, "invalid_request", "Conversation title must contain 1 to 80 characters.")
+        self.db.execute(
+            "UPDATE conversations SET title=? WHERE id=? AND phone_id=?",
+            (title, cid, phone["id"]),
+        )
+        self.audit(phone["id"], "conversation.renamed", {"conversation_id": cid}, phone["id"])
+        return {"conversation_id": cid, "title": title}
+
     def list_conversations(self, phone) -> list[dict]:
         self._phone_only(phone)
         rows = self.db.all("SELECT c.*, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) n FROM conversations c WHERE phone_id=? ORDER BY updated_at DESC LIMIT 100", (phone["id"],))
