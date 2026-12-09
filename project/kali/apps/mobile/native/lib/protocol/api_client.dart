@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import 'canonical_json.dart';
 import 'ed25519_signer.dart';
 import 'messages.dart';
 
