@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'assistant_preferences.dart';
+import 'phone_action_service.dart';
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
 import 'protocol/phone_profile_store.dart';
@@ -39,11 +41,19 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   String? _conversationId;
   String _reply = '';
   bool _chatBusy = false;
+  String _assistantName = KaliAssistantPreferences.defaultName;
+  final KaliPhoneActionService _phoneActions = KaliPhoneActionService();
 
   @override
   void initState() {
     super.initState();
+    _loadAssistantIdentity();
     _initialize();
+  }
+
+  Future<void> _loadAssistantIdentity() async {
+    final name = await KaliAssistantPreferences.name();
+    if (mounted) setState(() => _assistantName = name);
   }
 
   Future<void> _initialize() async {
@@ -142,23 +152,35 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
 
   Future<void> _sendToKali() async {
     final text = _text.text.trim();
-    final api = _api;
-    final agentId = _agentId;
     if (text.isEmpty || _chatBusy) return;
-    if (api == null || agentId == null) {
-      setState(() => _status = 'Pair this phone with a KALI computer and check the server connection.');
-      return;
-    }
     await _speech.stop();
     await _tts.stop();
     setState(() {
       _listening = false;
       _speaking = false;
       _chatBusy = true;
-      _status = 'KALI is thinking…';
+      _status = 'Understanding your request…';
       _reply = '';
     });
     try {
+      // Phone-native actions do not require a paired PC.
+      final phoneReply = await _phoneActions.execute(text);
+      if (phoneReply != null) {
+        await _deliverReply(phoneReply);
+        return;
+      }
+
+      final api = _api;
+      final agentId = _agentId;
+      if (api == null || agentId == null) {
+        await _deliverReply(
+          'I can open supported apps and search Google or ChatGPT from this phone. '
+          'For open-ended AI conversation and advice, connect KALI to its AI server first.',
+        );
+        return;
+      }
+
+      setState(() => _status = '$_assistantName is thinking…');
       final response = await api.chat(
         agentId: agentId,
         text: text,
@@ -170,29 +192,35 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       final proposals = plan['proposals'];
       _conversationId = response['conversation_id']?.toString();
       final output = answer.isEmpty ? 'I could not form a response.' : answer;
-      if (!mounted) return;
-      setState(() {
-        _reply = output;
-        _status = notice == null || notice.isEmpty
-            ? 'KALI replied.'
-            : 'KALI replied. $notice';
-      });
-      if (output.isNotEmpty) {
-        setState(() => _speaking = true);
-        await _tts.speak(output);
-      }
+      await _deliverReply(output, status: notice == null || notice.isEmpty
+          ? '$_assistantName replied.'
+          : '$_assistantName replied. $notice');
       if (proposals is List && proposals.isNotEmpty && mounted) {
-        setState(() => _status = 'KALI prepared ${proposals.length} action proposal(s). No action was run.');
+        setState(() => _status = '$_assistantName prepared ${proposals.length} action proposal(s). No action was run.');
       }
     } catch (error) {
       if (mounted) setState(() => _status = error is KaliApiException
           ? '${error.code}: ${error.message}'
-          : 'Could not reach KALI. Check pairing and server connection.');
+          : 'Could not complete that request. Check the app or server connection.');
     } finally {
       if (mounted) setState(() {
         _chatBusy = false;
         _speaking = false;
       });
+    }
+  }
+
+  Future<void> _deliverReply(String output, {String? status}) async {
+    if (!mounted) return;
+    setState(() {
+      _reply = output;
+      _status = status ?? '$_assistantName: $output';
+      _speaking = true;
+    });
+    try {
+      await _tts.speak(output);
+    } finally {
+      if (mounted) setState(() => _speaking = false);
     }
   }
 
@@ -279,7 +307,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _voiceBg,
-      appBar: AppBar(title: const Text('KALI VOICE'), backgroundColor: _voiceBg),
+      appBar: AppBar(title: Text('$_assistantName VOICE'), backgroundColor: _voiceBg),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(22),
@@ -390,7 +418,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
             ],
             const SizedBox(height: 18),
             const Text(
-              'This first voice test uses your phone’s speech-recognition and text-to-speech services. It can capture speech and speak text, but the AI conversation service is not connected yet.',
+              'Push-to-talk is available. Supported phone actions run locally; open-ended AI chat still needs the paired KALI AI service. Background wake-word listening is not active yet.',
               style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.5),
             ),
           ],
