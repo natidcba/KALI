@@ -1,0 +1,39 @@
+name: KALI Android debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project/kali/apps/mobile/native/**"
+      - ".github/workflows/kali-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Generate Android project and build debug APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project/kali/apps/mobile/native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve Flutter packages
+        run: flutter pub get
+      - name: Generate Android platform project
+        run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
+      - name: Build debug APK
+        run: flutter build apk --debug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kali-android-debug
+          path: project/kali/apps/mobile/native/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
