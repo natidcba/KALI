@@ -139,6 +139,7 @@ class AgentTransport:
         requested = [s for s in msg.get("requested_scopes", []) if s in PERMISSIONS]
         info = {"pairing_id": pid, "phone_id": phone.get("id"), "name": str(phone.get("name", ""))[:64], "platform": phone.get("platform"),
                 "fingerprint": crypto.fingerprint(phone["public_key"]),  # recomputed locally, never taken from the server
+                "agent_fingerprint": crypto.fingerprint(self.kp.public_b64),
                 "requested_scopes": requested}
         approve, granted = await asyncio.to_thread(self.pairing_handler, info)
         granted = [s for s in granted if s in requested] if approve else []
