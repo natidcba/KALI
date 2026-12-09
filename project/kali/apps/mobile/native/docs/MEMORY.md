@@ -50,6 +50,7 @@ Automated tests cover phone-only add/list/update/delete, input limits, explicit 
 - The Voice page provides a **Conversation history** screen when the phone is connected to its KALI server.
 - History is loaded from the signed, phone-scoped control-plane API. The app can list conversations, read up to 500 messages, continue a selected conversation, delete one conversation, or clear all saved conversations.
 - Delete-one and clear-all operations require an in-app confirmation. Clearing all history permanently deletes server-side conversations and messages for this phone.
+- If the active conversation is deleted, KALI clears its local active-session pointer so the next chat does not try to continue a deleted server record.
 - Continuing a saved conversation updates the phone's active conversation pointer; the message content remains on the server.
 - Conversation titles currently come from the server's initial title. Renaming is not implemented yet.
 - If server history is disabled, conversations may not be retained or appear in this screen.
