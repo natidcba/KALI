@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'assistant_settings_page.dart';
 import 'camera_scan_page.dart';
-import 'devices_page.dart';
+import 'devices_page.dart';\nimport 'installed_apps_page.dart';
 import 'pairing_page.dart';
 import 'reminders_page.dart';
 import 'voice_page.dart';
@@ -288,6 +288,15 @@ class _HomePage extends StatelessWidget {
               title: 'Talk to KALI',
               subtitle: 'Try push-to-talk and the selectable voice',
               onTap: () => _openVoice(context),
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: Icons.apps_rounded,
+              title: 'Phone apps',
+              subtitle: 'Find and open apps installed on this phone',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const KaliInstalledAppsPage()),
+              ),
             ),
             const SizedBox(height: 10),
             _ActionTile(
