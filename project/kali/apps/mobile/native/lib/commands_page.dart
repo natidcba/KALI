@@ -177,6 +177,10 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
             'app_id': app['app_id']?.toString() ?? '',
             'label': app['label']?.toString() ?? app['app_id']?.toString() ?? 'App',
           }).where((app) => app['app_id']!.isNotEmpty).toList();
+          if (_availableApps.isNotEmpty &&
+              !_availableApps.any((app) => app['app_id'] == _selectedAppId)) {
+            _selectedAppId = _availableApps.first['app_id'];
+          }
         }
       }
       if (response['status'] == 'confirmation_required') {
