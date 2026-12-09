@@ -265,7 +265,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
             text: result.recognizedWords,
             selection: TextSelection.collapsed(offset: result.recognizedWords.length),
           );
-          if (result.finalResult) _status = 'Speech captured. You can edit it below.';
+          if (result.finalResult) _status = 'Speech captured. Sending to KALI…';
         });
         if (result.finalResult && !_autoSubmittedSpeech && result.recognizedWords.trim().isNotEmpty) {
           _autoSubmittedSpeech = true;
@@ -368,7 +368,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(_listening ? 'Tap to stop listening' : 'Push to talk',
+                  Text(_listening ? 'Tap to stop listening' : 'Speak naturally; KALI sends when you pause',
                     style: const TextStyle(color: Colors.white54, fontSize: 12)),
                 ],
               ),
