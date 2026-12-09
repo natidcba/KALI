@@ -37,6 +37,11 @@ void main() {
       );
     });
 
+    test('rejects malformed public keys while computing fingerprints', () {
+      expect(() => kaliPublicKeyFingerprint('not-a-key'), throwsFormatException);
+      expect(() => kaliPublicKeyFingerprint('AA'), throwsFormatException);
+    });
+
     test('matches command envelope signing prefix and canonical payload', () {
       final payload = {
         'v': 1,
