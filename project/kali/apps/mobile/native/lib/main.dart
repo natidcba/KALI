@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'assistant_settings_page.dart';
 import 'camera_scan_page.dart';
-import 'devices_page.dart';\nimport 'installed_apps_page.dart';
+import 'devices_page.dart';
+import 'installed_apps_page.dart';
 import 'pairing_page.dart';
 import 'reminders_page.dart';
 import 'voice_page.dart';
