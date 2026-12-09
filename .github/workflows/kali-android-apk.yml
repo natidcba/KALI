@@ -38,16 +38,6 @@ jobs:
           from pathlib import Path
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           content = manifest.read_text()
-          queries = '''
-              <queries>
-                  <intent>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent>
-              </queries>
-          '''
-          if '<queries>' not in content:
-              content = content.replace('<application', queries + '\n    <application', 1)
           permissions = [
               '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
@@ -58,6 +48,16 @@ jobs:
               permission_name = permission.split('"')[1]
               if permission_name not in content:
                   content = content.replace('<application', permission + '\n    <application', 1)
+          queries = '''
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+              </queries>
+          '''
+          if '<queries>' not in content:
+              content = content.replace('<application', queries + '\n    <application', 1)
           if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' not in content:
               receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
