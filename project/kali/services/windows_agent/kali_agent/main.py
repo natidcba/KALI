@@ -49,7 +49,8 @@ def cmd_pair(rt, a):
 def interactive_pairing_handler(info: dict):
     print("\n=== PAIRING REQUEST ===")
     print(f"  Phone:        {info['name']} ({info['platform']})")
-    print(f"  Fingerprint:  {info['fingerprint']}   <- must match what the phone displays")
+    print(f"  Phone fingerprint: {info['fingerprint']}   <- must match the phone screen")
+    print(f"  PC fingerprint:    {info['agent_fingerprint']}   <- must match the PC identity shown on the phone")
     print(f"  Requests:     {', '.join(info['requested_scopes']) or '(nothing)'}")
     if input("Approve this phone? [y/N] ").strip().lower() != "y":
         return False, []
