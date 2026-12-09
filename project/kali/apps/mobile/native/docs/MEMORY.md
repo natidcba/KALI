@@ -11,6 +11,7 @@ The KALI memory screen lets the user:
 - Add, edit, and delete server memories when paired.
 - Turn server memory use on or off without deleting the saved notes.
 - Add, edit, and delete phone-only notes.
+- Clear all phone-only memories or all server memories after a separate confirmation.
 - Refresh server memory from the control plane.
 
 Supported voice/chat phrases include:
@@ -26,7 +27,7 @@ A maximum of 50 notes and 500 characters per note is enforced by the respective 
 - Server memories are scoped to the paired phone. The server's memory setting controls whether notes are supplied to normal AI replies; turning it off keeps the notes stored but stops their use.
 - Server memory text itself is not written into the control-plane audit log; memory add/delete metadata is audited.
 - Phone-only notes are not sent to the server.
-- Phone-only notes use SharedPreferences, which is app-local storage but not encrypted memory. Do not store passwords, recovery codes, payment details, or other secrets.
+- Phone-only notes use SharedPreferences, which is app-local storage but not encrypted memory. Clearing phone memories deletes the entire local note collection; clearing server memories deletes the notes stored for the paired phone. Do not store passwords, recovery codes, payment details, or other secrets.
 - Server memory depends on the user's own KALI control-plane deployment and its storage/security configuration. It is not automatically synced to every PC.
 - Removing the app or clearing its app data may remove phone-only notes.
 
