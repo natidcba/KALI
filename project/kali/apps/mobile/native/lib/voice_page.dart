@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'protocol/api_client.dart';
+import 'protocol/ed25519_signer.dart';
+import 'protocol/phone_profile_store.dart';
+
 const _voiceGold = Color(0xFFD6AE55);
 const _voiceBg = Color(0xFF090A0D);
 const _voiceSurface = Color(0xFF15171C);
@@ -26,6 +30,13 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   String _transcript = '';
   List<Map> _voices = [];
   String? _selectedVoice;
+  final KaliPhoneProfileStore _profileStore = KaliPhoneProfileStore();
+  final KaliDeviceKeyStore _keyStore = KaliDeviceKeyStore();
+  KaliApiClient? _api;
+  String? _agentId;
+  String? _conversationId;
+  String _reply = '';
+  bool _chatBusy = false;
 
   @override
   void initState() {
@@ -56,6 +67,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       await _tts.setSpeechRate(0.46);
       await _tts.setPitch(1.08);
       await _tts.setVolume(1.0);
+      await _initializeChat();
       final voices = await _tts.getVoices;
       if (!mounted) return;
       final availableVoices = (voices as List)
@@ -85,6 +97,100 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       });
     } catch (error) {
       if (mounted) setState(() => _status = 'Voice setup failed: $error');
+    }
+  }
+
+  Future<void> _initializeChat() async {
+    try {
+      final profile = await _profileStore.load();
+      if (profile == null) {
+        if (mounted) setState(() => _status = 'Voice ready. Pair a computer to enable KALI chat.');
+        return;
+      }
+      final signer = await _keyStore.load();
+      if (signer == null) return;
+      final api = KaliApiClient(
+        baseUrl: profile.serverUrl,
+        signer: signer,
+        deviceId: profile.deviceId,
+      );
+      final result = await api.devices();
+      result.throwIfError();
+      final raw = result.body['devices'];
+      if (raw is! List) throw const FormatException('Invalid paired-device response.');
+      final devices = raw.whereType<Map>().toList(growable: false);
+      if (devices.isEmpty) {
+        api.close();
+        if (mounted) setState(() => _status = 'Voice ready. Pair a computer to enable KALI chat.');
+        return;
+      }
+      _api?.close();
+      _api = api;
+      _agentId = devices.first['id']?.toString();
+      if (_agentId == null || _agentId!.isEmpty) {
+        api.close();
+        _api = null;
+        throw const FormatException('The paired computer has no valid device ID.');
+      }
+      if (mounted) setState(() => _status = 'Connected to KALI. Speak or type a message.');
+    } catch (_) {
+      if (mounted) setState(() => _status = 'Voice ready. KALI chat server is unavailable.');
+    }
+  }
+
+  Future<void> _sendToKali() async {
+    final text = _text.text.trim();
+    final api = _api;
+    final agentId = _agentId;
+    if (text.isEmpty || _chatBusy) return;
+    if (api == null || agentId == null) {
+      setState(() => _status = 'Pair this phone with a KALI computer and check the server connection.');
+      return;
+    }
+    await _speech.stop();
+    await _tts.stop();
+    setState(() {
+      _listening = false;
+      _speaking = false;
+      _chatBusy = true;
+      _status = 'KALI is thinking…';
+      _reply = '';
+    });
+    try {
+      final response = await api.chat(
+        agentId: agentId,
+        text: text,
+        conversationId: _conversationId,
+      );
+      final plan = response['plan'] as Map<String, dynamic>;
+      final answer = plan['reply']?.toString().trim() ?? '';
+      final notice = plan['notice']?.toString();
+      final proposals = plan['proposals'];
+      _conversationId = response['conversation_id']?.toString();
+      final output = answer.isEmpty ? 'I could not form a response.' : answer;
+      if (!mounted) return;
+      setState(() {
+        _reply = output;
+        _status = notice == null || notice.isEmpty
+            ? 'KALI replied.'
+            : 'KALI replied. $notice';
+      });
+      if (output.isNotEmpty) {
+        setState(() => _speaking = true);
+        await _tts.speak(output);
+      }
+      if (proposals is List && proposals.isNotEmpty && mounted) {
+        setState(() => _status = 'KALI prepared ${proposals.length} action proposal(s). No action was run.');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _status = error is KaliApiException
+          ? '${error.code}: ${error.message}'
+          : 'Could not reach KALI. Check pairing and server connection.');
+    } finally {
+      if (mounted) setState(() {
+        _chatBusy = false;
+        _speaking = false;
+      });
     }
   }
 
@@ -162,6 +268,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   void dispose() {
     _speech.cancel();
     _tts.stop();
+    _api?.close();
     _text.dispose();
     super.dispose();
   }
@@ -223,6 +330,26 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _chatBusy ? null : _sendToKali,
+              icon: _chatBusy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send_rounded),
+              label: Text(_chatBusy ? 'Thinking…' : 'Send to KALI'),
+            ),
+            if (_reply.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _voiceSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: _voiceGold.withValues(alpha: 0.22)),
+                ),
+                child: Text(_reply, style: const TextStyle(height: 1.5)),
+              ),
+            ],
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _speaking ? _stopSpeaking : _speakTest,
