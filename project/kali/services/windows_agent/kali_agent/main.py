@@ -246,7 +246,14 @@ def main(argv=None) -> int:
 
     def ask():
         import getpass
-        return os.environ.get("KALI_KEY_PASSPHRASE") or getpass.getpass("KALI key passphrase: ")
+        configured = os.environ.get("KALI_KEY_PASSPHRASE")
+        if configured:
+            return configured
+        if not sys.stdin.isatty():
+            raise KeyProtectionError(
+                "A passphrase is required: set KALI_KEY_PASSPHRASE or run interactively."
+            )
+        return getpass.getpass("KALI key passphrase: ")
 
     try:
         rt = open_runtime(data_dir, key_protector=select_protector(a.key_protector, a.portable, ask))
