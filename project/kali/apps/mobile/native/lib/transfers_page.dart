@@ -103,7 +103,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
     try {
       if(_roots.isEmpty) await _loadRoots();
       if(_roots.isEmpty||!mounted) throw StateError('No enabled PC-approved folders found. Add one on the PC first.');
-      final picked=await FilePicker.pickFiles(type:FileType.any,allowMultiple:false,withData:false);
+      final picked=await FilePicker.platform.pickFiles(type:FileType.any,allowMultiple:false,withData:false);
       if(picked==null||picked.files.isEmpty) throw const _Cancelled();
       final item=picked.files.single;
       if(item.path==null) throw StateError('The selected file is not accessible to KALI.');
