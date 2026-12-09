@@ -118,6 +118,29 @@ class KaliApiClient {
   Future<KaliApiResult> updateSettings(Map<String, dynamic> patch) =>
       request('PUT', '/api/v1/settings', body: patch);
 
+  Future<KaliApiResult> createConversation({String title = 'New conversation'}) =>
+      request('POST', '/api/v1/conversations', body: {'title': title.trim()});
+
+  Future<KaliApiResult> conversations() =>
+      request('GET', '/api/v1/conversations');
+
+  Future<KaliApiResult> conversationMessages(
+    String conversationId, {int limit = 100}
+  ) {
+    if (limit < 1 || limit > 500) {
+      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 500');
+    }
+    return request(
+      'GET',
+      '/api/v1/conversations/${_safeId(conversationId)}/messages?limit=$limit',
+    );
+  }
+
+  Future<KaliApiResult> deleteConversation([String? conversationId]) =>
+      request('DELETE', conversationId == null
+          ? '/api/v1/conversations'
+          : '/api/v1/conversations/${_safeId(conversationId)}');
+
   Future<KaliApiResult> memories() => request('GET', '/api/v1/memory');
 
   Future<KaliApiResult> addMemory(String text) =>
