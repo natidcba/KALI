@@ -13,6 +13,14 @@ void main() {
         'Spotify',
       );
       expect(
+        KaliInstalledAppsService.appNameFromCommand('Hey Kali, open Spotify'),
+        'Spotify',
+      );
+      expect(
+        KaliInstalledAppsService.appNameFromCommand('Hi Kali launch Telegram'),
+        'Telegram',
+      );
+      expect(
         KaliInstalledAppsService.appNameFromCommand('Please launch YouTube Music on my phone'),
         'YouTube Music',
       );
