@@ -35,10 +35,14 @@ class KaliInstalledAppsService {
   }
 
   static String? appNameFromCommand(String input) {
+    final normalizedInput = input.trim().replaceFirst(
+      RegExp(r'^(?:hey|hi)\s+kali[,\s]+', caseSensitive: false),
+      '',
+    );
     final match = RegExp(
       r'^(?:please\s+)?(?:open|launch|start)\s+(.+?)(?:\s+(?:on|in)\s+my\s+phone)?$',
       caseSensitive: false,
-    ).firstMatch(input.trim());
+    ).firstMatch(normalizedInput);
     final name = match?.group(1)?.trim();
     if (name == null || name.isEmpty) return null;
     return name;
