@@ -102,6 +102,36 @@ class HistoryTests(Base):
         listing = self.req("GET", "/api/v1/conversations").body["conversations"]
         self.assertEqual((listing[0]["id"], listing[0]["message_count"]), (cid, 4))
 
+    def test_conversation_rename_is_validated_and_phone_scoped(self):
+        cid = self.chat("rename me").body["conversation_id"]
+        renamed = self.req(
+            "PATCH", f"/api/v1/conversations/{cid}", {"title": "  Physics   revision  "}
+        )
+        self.assertEqual(
+            (renamed.status, renamed.body["title"]),
+            (200, "Physics revision"),
+        )
+        self.assertEqual(
+            self.req("GET", "/api/v1/conversations").body["conversations"][0]["title"],
+            "Physics revision",
+        )
+        for title in ("", " " * 4, "x" * 81, 12):
+            self.assertEqual(
+                self.req("PATCH", f"/api/v1/conversations/{cid}", {"title": title}).status,
+                400,
+            )
+        other, _ = self.other_phone()
+        self.assertEqual(
+            other.client().request(
+                "PATCH", f"/api/v1/conversations/{cid}", {"title": "stolen"}
+            ).status,
+            404,
+        )
+        self.assertEqual(
+            self.req("GET", "/api/v1/conversations").body["conversations"][0]["title"],
+            "Physics revision",
+        )
+
     def test_incognito_and_history_off_store_nothing(self):
         r = self.chat("a private question", incognito=True).body
         self.assertEqual((r["conversation_id"], self.count("conversations"), self.count("messages")), (None, 0, 0))
