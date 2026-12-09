@@ -113,6 +113,21 @@ class KaliApiClient {
 
   Future<KaliApiResult> devices() => request('GET', '/api/v1/devices');
 
+  Future<KaliApiResult> settings() => request('GET', '/api/v1/settings');
+
+  Future<KaliApiResult> updateSettings(Map<String, dynamic> patch) =>
+      request('PUT', '/api/v1/settings', body: patch);
+
+  Future<KaliApiResult> memories() => request('GET', '/api/v1/memory');
+
+  Future<KaliApiResult> addMemory(String text) =>
+      request('POST', '/api/v1/memory', body: {'text': text.trim()});
+
+  Future<KaliApiResult> deleteMemory([String? memoryId]) =>
+      request('DELETE', memoryId == null
+          ? '/api/v1/memory'
+          : '/api/v1/memory/${_safeId(memoryId)}');
+
   Future<Map<String, dynamic>> chat({
     required String agentId,
     required String text,
