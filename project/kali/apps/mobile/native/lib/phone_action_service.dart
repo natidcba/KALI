@@ -1,42 +1,53 @@
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
+
+import 'installed_apps_service.dart';
 
 class KaliPhoneActionService {
-  static final _openApp = RegExp(
-    r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube|whatsapp|telegram|chrome|google maps|maps)(?:\s+(?:on|in)\s+my\s+phone)?$',
-    caseSensitive: false,
-  );
   static final _search = RegExp(
-    r'^(?:please\s+)?(?:search|ask|look up|google)\s+(.+?)\s+(?:on|using|with)\s+(google|chatgpt)(?:\s+or\s+(?:on\s+)?(?:google|chatgpt))?$',
+    r'^(?:please\\s+)?(?:search|ask|look up|google)\\s+(.+?)\\s+(?:on|using|with)\\s+(google|chatgpt)(?:\\s+or\\s+(?:on\\s+)?(?:google|chatgpt))?$',
     caseSensitive: false,
   );
   static final _directGoogle = RegExp(
-    r'^(?:please\s+)?google\s+(?:for\s+)?(.+)$',
+    r'^(?:please\\s+)?google\\s+(?:for\\s+)?(.+)$',
     caseSensitive: false,
   );
 
   static bool recognizes(String text) {
     final value = text.trim();
-    return _openApp.hasMatch(value) || _search.hasMatch(value) || _directGoogle.hasMatch(value);
+    return KaliInstalledAppsService.appNameFromCommand(value) != null ||
+        _search.hasMatch(value) || _directGoogle.hasMatch(value);
   }
 
   Future<String?> execute(String text) async {
     final value = text.trim();
-    final app = _openApp.firstMatch(value);
-    if (app != null) {
-      final label = app.group(1)!.toLowerCase();
-      final uri = switch (label) {
-        'spotify' => Uri.parse('spotify://'),
-        'youtube music' => Uri.parse('https://music.youtube.com/'),
-        'youtube' => Uri.parse('https://www.youtube.com/'),
-        'whatsapp' => Uri.parse('whatsapp://'),
-        'telegram' => Uri.parse('tg://'),
-        'chrome' => Uri.parse('googlechrome://'),
-        'google maps' || 'maps' => Uri.parse('https://maps.google.com/'),
-        _ => Uri.parse('https://www.youtube.com/'),
-      };
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (opened) return 'Opening $label.';
-      return 'I could not open $label. Check that it is installed or available on your phone.';
+    final requestedApp = KaliInstalledAppsService.appNameFromCommand(value);
+    if (requestedApp != null) {
+      try {
+        final apps = await KaliInstalledAppsService().listApps();
+        final normalized = KaliInstalledAppsService.normalize(requestedApp);
+        final exact = apps.where((app) =>
+            KaliInstalledAppsService.normalize(app.label) == normalized ||
+            KaliInstalledAppsService.normalize(app.packageName.split('.').last) == normalized
+        ).toList(growable: false);
+        final partial = exact.isEmpty
+            ? apps.where((app) =>
+                KaliInstalledAppsService.normalize(app.label).contains(normalized)
+            ).toList(growable: false)
+            : exact;
+        if (partial.length == 1) {
+          await KaliInstalledAppsService().launch(partial.single);
+          return 'Opening ${partial.single.label}.';
+        }
+        if (partial.length > 1) {
+          return 'I found several apps matching "$requestedApp". Open Phone apps and choose the exact app.';
+        }
+        return 'I could not find a launchable app named "$requestedApp". Open Phone apps to see the available apps.';
+      } on MissingPluginException {
+        return 'Phone app discovery is not available in this build yet.';
+      } on PlatformException catch (error) {
+        return error.message ?? 'Android could not open that app.';
+      }
     }
 
     final search = _search.firstMatch(value);
