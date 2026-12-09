@@ -19,7 +19,7 @@ void main() {
       const value = 'quote " backslash \\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f';
       expect(
         kaliCanonicalJson({'q': value}),
-        r'{"q":"quote \" backslash \\\\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f"}',
+        r'{"q":"quote \" backslash \\ slash / tab \t nl \n cr \r bs \b ff \f nul \u0000 bell \u0007 del \u007f"}',
       );
     });
 
