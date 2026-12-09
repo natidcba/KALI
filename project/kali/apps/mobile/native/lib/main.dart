@@ -82,6 +82,7 @@ class KaliShell extends StatefulWidget {
 
 class _KaliShellState extends State<KaliShell> {
   int _index = 0;
+  final Set<int> _visited = {0};
 
   static const _pages = [
     _HomePage(),
@@ -94,11 +95,20 @@ class _KaliShellState extends State<KaliShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _index, children: _pages),
+        child: IndexedStack(
+          index: _index,
+          children: List<Widget>.generate(
+            _pages.length,
+            (index) => _visited.contains(index) ? _pages[index] : const SizedBox.shrink(),
+          ),
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: (value) => setState(() {
+          _visited.add(value);
+          _index = value;
+        }),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.grid_view_rounded),
