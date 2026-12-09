@@ -113,6 +113,30 @@ class KaliApiClient {
 
   Future<KaliApiResult> devices() => request('GET', '/api/v1/devices');
 
+  Future<Map<String, dynamic>> chat({
+    required String agentId,
+    required String text,
+    String? conversationId,
+    bool incognito = false,
+  }) async {
+    final response = await request('POST', '/api/v1/assistant/chat', body: {
+      'agent_id': _safeId(agentId),
+      'text': text.trim(),
+      'conversation_id': conversationId,
+      'incognito': incognito,
+    });
+    response.throwIfError();
+    final plan = response.body['plan'];
+    if (plan is! Map) {
+      throw const FormatException('KALI returned an invalid assistant response.');
+    }
+    return <String, dynamic>{
+      'conversation_id': response.body['conversation_id'],
+      'plan': Map<String, dynamic>.from(plan),
+    };
+  }
+
+
   Future<KaliApiResult> connectToPc(String pcId) =>
       request('POST', '/api/v1/devices/${_safeId(pcId)}/connect');
 
