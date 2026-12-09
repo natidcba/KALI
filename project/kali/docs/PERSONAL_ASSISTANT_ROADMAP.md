@@ -26,7 +26,7 @@ KALI is not literally able to do everything. Its abilities are defined by suppor
 - Provider abstraction: local model first where practical, optional user-configured cloud provider, deterministic fallback.
 - Natural conversation, explanations, study/work assistance, brainstorming, planning, and advice.
 - Conversation history with controls to inspect, export, and delete.
-- User-approved memory: KALI may suggest a memory, but the user controls whether to save, edit, or remove it.
+- User-approved memory: KALI may suggest a memory, but the user controls whether to save, edit, or remove it. A first local-only memory manager now supports explicit remember commands and manual review/edit/delete; remote AI context-sharing remains a separate opt-in milestone.
 - Context-aware responses use only information the user has authorized.
 - Calendar and task integrations must use official APIs or local reminder facilities; KALI asks before creating, changing, or deleting events.
 - Reminder notifications include snooze, complete, and edit actions.
