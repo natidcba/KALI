@@ -79,3 +79,13 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Android build workflow now injects notification permission, boot-receive permission, and the local-notification receivers so scheduled reminders can be restored after device restart.
 - Scheduling uses Android's inexact-while-idle mode to avoid requesting exact-alarm access. Android may deliver a reminder a little later than its selected time; battery restrictions and notification permission can also affect delivery.
 - Not yet verified on a physical Android phone. GitHub Actions runs continue to fail before exposing any job steps/logs, so the latest code has not yet been confirmed by a successful Flutter analysis, test, or APK build.
+
+
+## 2026-12-09 — Voice reminder repair and expanded phone app commands
+
+- Repaired the reminder command branch in `apps/mobile/native/lib/voice_page.dart`. The prior version contained an incomplete cancellation regular expression and referenced the schedule command branch without defining the normalized request. Cancellation now matches an exact pending reminder title, deletes a unique match, and asks the user to resolve ambiguous matches in the Reminders page.
+- Expanded `apps/mobile/native/lib/phone_action_service.dart` app-launch phrases to include Spotify, YouTube Music, YouTube, WhatsApp, Telegram, Chrome, and Google Maps/Maps. These use external Android URI/deep-link handling; availability depends on the installed app and Android's handlers. This is a supported-launch list, not full installed-app discovery.
+- Commits: `942d2f92aacc8d2ee6a51936ce8eb2bf99267a53` (reminder voice repair), `fd64772b1ddadf56de0aa57bddf6aefd12e90530` (expanded app launch commands).
+- GitHub Actions runs for both commits ended in failure within seconds. GitHub's run/job API exposed no step list or log URL, and the log endpoint returned BlobNotFound. The cause is unknown; do not interpret this as a successful build or a confirmed source-level failure.
+- No new Android APK was produced or verified. The latest successful APK artifact predates the reminder changes and must not be presented as containing these features.
+- Next engineering step: restore actionable CI diagnostics, then implement a native Android app catalog with narrowly scoped package visibility and package-manager launch support. Test on a real Android device before claiming installed-app discovery works.
