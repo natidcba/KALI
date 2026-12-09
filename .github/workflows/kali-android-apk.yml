@@ -28,6 +28,8 @@ jobs:
         run: flutter pub get
       - name: Generate Android platform project
         run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
+      - name: Set Android compile SDK for current plugins
+        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload debug APK
