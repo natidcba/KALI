@@ -1,25 +1,35 @@
-# KALI local memory
+# KALI memory
 
 ## Current behavior
 
-- Memory is stored on the Android phone in the app's SharedPreferences store.
-- The user can add, edit, and delete individual notes in the **KALI memory** screen.
-- The voice/chat input accepts explicit save requests such as:
-  - "Hey Kali, remember that I prefer short explanations."
-  - "Remember I like step-by-step examples."
-  - "Save this: my preferred study method is practice questions."
-- The user can ask "What do you remember?" or "Show my memories" to hear up to eight saved notes.
-- A maximum of 50 notes is allowed; each note is limited to 500 characters.
-- Nothing is inferred and saved silently. Only an explicit remember/save command or a note entered in the memory screen creates a memory.
+KALI supports two separate memory locations:
 
-## Privacy and current limitations
+- **KALI server memory:** When the phone is paired and the control plane is reachable, explicit "remember that ..." voice/chat requests are saved to the server for that phone. The server uses those notes in normal AI replies while "Use saved memories in AI replies" is enabled.
+- **Phone-only memory:** If the phone is not paired or the server is unavailable, explicit remember/save requests can be kept locally in the app. Notes entered in the "Memories stored only on this phone" section also stay local.
 
-- These notes stay on this phone. They are not currently synced to a PC, included in remote AI chat requests, or uploaded to a server.
-- This means the current memory feature can save and recall notes locally, but the remote AI model does not yet automatically use them to personalize open-ended answers.
-- Remote memory use needs a separately explained opt-in setting, a secure API contract, and controls to inspect and revoke what is shared.
-- SharedPreferences is app-local storage, not encrypted memory. Do not store passwords, recovery codes, payment details, or other secrets here.
-- Removing the app or clearing its app data may remove these local notes.
+The KALI memory screen lets the user:
+- Add, edit, and delete server memories when paired.
+- Turn server memory use on or off without deleting the saved notes.
+- Add, edit, and delete phone-only notes.
+- Refresh server memory from the control plane.
+
+Supported voice/chat phrases include:
+- "Hey Kali, remember that I prefer short explanations."
+- "Remember I like step-by-step examples."
+- "What do you remember?"
+- "Show my memories."
+
+A maximum of 50 notes and 500 characters per note is enforced by the respective memory stores. The server only saves memories from explicit remember commands; its chat handler skips memory use in incognito requests. The mobile app's current voice flow does not yet expose an incognito toggle.
+
+## Privacy and limitations
+
+- Server memories are scoped to the paired phone. The server's memory setting controls whether notes are supplied to normal AI replies; turning it off keeps the notes stored but stops their use.
+- Server memory text itself is not written into the control-plane audit log; memory add/delete metadata is audited.
+- Phone-only notes are not sent to the server.
+- Phone-only notes use SharedPreferences, which is app-local storage but not encrypted memory. Do not store passwords, recovery codes, payment details, or other secrets.
+- Server memory depends on the user's own KALI control-plane deployment and its storage/security configuration. It is not automatically synced to every PC.
+- Removing the app or clearing its app data may remove phone-only notes.
 
 ## Verification
 
-Automated tests cover add/list/update/delete, empty and oversized input rejection, and explicit remember-command parsing. Flutter CI and Android APK CI have not yet produced usable job logs or a verified APK in the current GitHub Actions runs. Physical testing on the Galaxy A31 remains outstanding.
+Automated tests cover phone-only add/list/update/delete, input limits, explicit command parsing, and signed remote memory/settings API requests. Flutter CI and Android APK CI have not yet produced usable job logs or a verified APK in the current GitHub Actions runs. Physical testing on the Galaxy A31 remains outstanding.
