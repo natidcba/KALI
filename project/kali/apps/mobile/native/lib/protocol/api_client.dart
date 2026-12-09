@@ -211,7 +211,7 @@ class KaliApiClient {
               agentPublicKey: agentPublicKey);
           }
           if (state == 'failed' || state == 'rejected') {
-            throw KaliApiException(409, polled.body['error_code']?.toString() ?? state,
+            throw KaliApiException(409, polled.body['error_code']?.toString() ?? (state ?? 'unknown'),
                 'The PC did not complete this action.');
           }
         }
