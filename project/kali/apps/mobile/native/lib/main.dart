@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'pairing_page.dart';
+import 'devices_page.dart';
 
 void main() {
   runApp(const KaliApp());
@@ -250,39 +251,7 @@ class _DevicesPage extends StatelessWidget {
   const _DevicesPage();
 
   @override
-  Widget build(BuildContext context) => _PageFrame(
-        title: 'Your devices',
-        subtitle: 'Trusted computers connected to this phone.',
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const Icon(Icons.devices_other_rounded, color: _gold, size: 42),
-                const SizedBox(height: 14),
-                const Text('No paired devices loaded',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Text(
-                  'Pairing is now available. Connected-device listing and live session controls will be added after the pairing flow is verified.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6), height: 1.45),
-                ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const KaliPairingPage(),
-                    ),
-                  ),
-                  icon: const Icon(Icons.add_link_rounded),
-                  label: const Text('Pair a computer'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => const KaliDevicesPage();
 }
 
 class _ActivityPage extends StatelessWidget {
