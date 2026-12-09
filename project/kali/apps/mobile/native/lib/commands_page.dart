@@ -30,6 +30,8 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
   bool _running = false;
   String? _error;
   Map<String, dynamic>? _result;
+  List<Map<String, String>> _availableApps = [];
+  String? _selectedAppId;
 
   static const _tools = <String, ({String title, String permission, String description})>{
     'device.get_status': (
@@ -105,7 +107,9 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
     final tool = _tool;
     final args = <String, dynamic>{};
     if (tool == 'device.open_application' || tool == 'device.open_url') {
-      final value = _argumentController.text.trim();
+      final value = tool == 'device.open_application'
+          ? (_selectedAppId ?? _argumentController.text).trim()
+          : _argumentController.text.trim();
       if (value.isEmpty) {
         setState(() => _error = tool == 'device.open_application'
             ? 'Enter an approved application ID.'
@@ -165,6 +169,16 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
         tool: tool,
         args: args,
       );
+      if (tool == 'device.list_applications') {
+        final data = response['data'];
+        final apps = data is Map ? data['applications'] : null;
+        if (apps is List) {
+          _availableApps = apps.whereType<Map>().map((app) => {
+            'app_id': app['app_id']?.toString() ?? '',
+            'label': app['label']?.toString() ?? app['app_id']?.toString() ?? 'App',
+          }).where((app) => app['app_id']!.isNotEmpty).toList();
+        }
+      }
       if (response['status'] == 'confirmation_required') {
         final summary = response['data'];
         if (!mounted) return;
@@ -238,7 +252,19 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
                   const SizedBox(height: 8),
                   Text(_tools[_tool]!.description,
                       style: const TextStyle(color: Colors.white60, fontSize: 13)),
-                  if (_tool == 'device.open_application' || _tool == 'device.open_url') ...[
+                  if (_tool == 'device.open_application' && _availableApps.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: _selectedAppId,
+                      dropdownColor: _commandSurface,
+                      decoration: const InputDecoration(labelText: 'Approved application', border: OutlineInputBorder()),
+                      items: _availableApps.map((app) => DropdownMenuItem(
+                        value: app['app_id'],
+                        child: Text('${app['label']} (${app['app_id']})'),
+                      )).toList(),
+                      onChanged: _running ? null : (value) => setState(() => _selectedAppId = value),
+                    ),
+                  ] else if (_tool == 'device.open_application' || _tool == 'device.open_url') ...[
                     const SizedBox(height: 14),
                     TextField(
                       controller: _argumentController,
