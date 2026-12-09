@@ -315,7 +315,17 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       RegExp(r'^(?:hey|hi)\s+kali[, ]*', caseSensitive: false),
       '',
     );
-    if (RegExp(r'^(?:what do you remember|show my memories|what have you remembered)[?!.]*
+    final normalized = remoteText.toLowerCase().replaceAll(RegExp(r'[?!.]'), '').trim();
+    if (normalized == 'what do you remember' ||
+        normalized == 'show my memories' ||
+        normalized == 'what have you remembered') {
+      remoteText = 'what do you remember about me';
+    }
+    final response = await api.chat(
+      agentId: agentId,
+      text: remoteText,
+      conversationId: _conversationId,
+    );
     _conversationId = response['conversation_id']?.toString();
     final plan = response['plan'] as Map<String, dynamic>;
     final reply = plan['reply']?.toString().trim();
