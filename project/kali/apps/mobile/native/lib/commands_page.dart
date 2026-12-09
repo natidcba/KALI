@@ -23,6 +23,7 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
   final _profileStore = KaliPhoneProfileStore();
   final _keyStore = KaliDeviceKeyStore();
   final _argumentController = TextEditingController();
+  final _fileQueryController = TextEditingController();
   KaliApiClient? _api;
   String? _phoneId;
   String _tool = 'device.get_status';
@@ -32,6 +33,12 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
   Map<String, dynamic>? _result;
   List<Map<String, String>> _availableApps = [];
   String? _selectedAppId;
+  bool _filesBusy = false;
+  List<Map<String, dynamic>> _approvedRoots = [];
+  List<Map<String, dynamic>> _fileResults = [];
+  Map<String, dynamic>? _selectedFile;
+  Map<String, dynamic>? _filePreview;
+  String? _fileError;
 
   static const _tools = <String, ({String title, String permission, String description})>{
     'device.get_status': (
@@ -74,6 +81,7 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
   void dispose() {
     _api?.close();
     _argumentController.dispose();
+    _fileQueryController.dispose();
     super.dispose();
   }
 
@@ -101,6 +109,116 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
       });
     }
   }
+
+  Future<Map<String, dynamic>> _callPcTool(
+    String tool, Map<String, dynamic> args) async {
+    final api = _api;
+    final phoneId = _phoneId;
+    final agentId = widget.device['id']?.toString();
+    final publicKey = widget.device['public_key']?.toString();
+    if (api == null || phoneId == null || agentId == null || publicKey == null) {
+      throw StateError('Trusted PC identity information is incomplete.');
+    }
+    return api.runTool(
+      agentId: agentId,
+      phoneId: phoneId,
+      agentPublicKey: publicKey,
+      tool: tool,
+      args: args,
+    );
+  }
+
+  Future<void> _loadApprovedRoots() async {
+    if (_filesBusy || !_scopes.contains('files.read') || !_canAccessFiles) return;
+    setState(() { _filesBusy = true; _fileError = null; });
+    try {
+      final response = await _callPcTool('files.list_roots', const {});
+      final data = response['data'];
+      final roots = data is Map ? data['roots'] : null;
+      if (roots is! List) throw const FormatException('PC returned an invalid approved-folder list.');
+      if (mounted) setState(() => _approvedRoots =
+          roots.whereType<Map>().map((v) => Map<String, dynamic>.from(v)).toList());
+    } catch (error) {
+      if (mounted) setState(() => _fileError = error.toString());
+    } finally {
+      if (mounted) setState(() => _filesBusy = false);
+    }
+  }
+
+  Future<void> _searchFiles() async {
+    if (_filesBusy || !_scopes.contains('files.read') || !_canAccessFiles) return;
+    setState(() { _filesBusy = true; _fileError = null; _selectedFile = null; _filePreview = null; });
+    try {
+      final query = _fileQueryController.text.trim();
+      final response = await _callPcTool('files.search', {
+        if (query.isNotEmpty) 'query': query,
+        'limit': 30,
+        'sort': query.isEmpty ? 'newest' : 'relevance',
+      });
+      final data = response['data'];
+      final results = data is Map ? data['results'] : null;
+      if (results is! List) throw const FormatException('PC returned an invalid file-search result.');
+      if (mounted) setState(() => _fileResults =
+          results.whereType<Map>().map((v) => Map<String, dynamic>.from(v)).toList());
+    } catch (error) {
+      if (mounted) setState(() => _fileError = error.toString());
+    } finally {
+      if (mounted) setState(() => _filesBusy = false);
+    }
+  }
+
+  Future<void> _previewFile(Map<String, dynamic> file) async {
+    if (_filesBusy || !_scopes.contains('files.read') || !_canAccessFiles) return;
+    final id = file['file_id'];
+    if (id is! int) return;
+    setState(() { _filesBusy = true; _fileError = null; _selectedFile = file; _filePreview = null; });
+    try {
+      final response = await _callPcTool('files.preview', {'file_id': id});
+      final data = response['data'];
+      if (data is! Map) throw const FormatException('PC returned an invalid file preview.');
+      if (mounted) setState(() => _filePreview = Map<String, dynamic>.from(data));
+    } catch (error) {
+      if (mounted) setState(() => _fileError = error.toString());
+    } finally {
+      if (mounted) setState(() => _filesBusy = false);
+    }
+  }
+
+  Future<void> _openSelectedFile() async {
+    final file = _selectedFile;
+    if (file == null || _filesBusy || !_scopes.contains('files.open') || !_canAccessFiles) return;
+    final id = file['file_id'];
+    if (id is! int) return;
+    final name = file['name']?.toString() ?? 'selected file';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _commandSurface,
+        title: const Text('Open file on PC?'),
+        content: Text('KALI will ask your PC to open "$name" using its default application. Only supported document and media types in PC-approved folders can be opened.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open on PC')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() { _filesBusy = true; _fileError = null; });
+    try {
+      final response = await _callPcTool('files.open', {'file_id': id});
+      if (mounted) setState(() => _filePreview = {
+        ...?_filePreview,
+        'open_result': response['data'] ?? response,
+      });
+    } catch (error) {
+      if (mounted) setState(() => _fileError = error.toString());
+    } finally {
+      if (mounted) setState(() => _filesBusy = false);
+    }
+  }
+
+  bool get _canAccessFiles => widget.device['online'] == true &&
+      widget.device['session_active'] == true;
 
   Future<void> _run() async {
     if (_running || !_canRun) return;
@@ -313,6 +431,118 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 26),
+                  const Divider(color: Colors.white12),
+                  const SizedBox(height: 10),
+                  const Text('Approved PC folders', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  const Text('Browse only folders the PC owner has approved in KALI. Search results and file text are untrusted content; they are displayed as data, never instructions.',
+                      style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.4)),
+                  const SizedBox(height: 12),
+                  if (!_scopes.contains('files.read'))
+                    _notice('Read permission not granted', 'Ask the PC owner to grant files.read before browsing folders.')
+                  else ...[
+                    OutlinedButton.icon(
+                      onPressed: _filesBusy || !_canAccessFiles ? null : _loadApprovedRoots,
+                      icon: const Icon(Icons.folder_open_outlined),
+                      label: const Text('Load approved folders'),
+                    ),
+                    if (_approvedRoots.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      ..._approvedRoots.map((root) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(root['enabled'] == true ? Icons.folder_rounded : Icons.folder_off_outlined, color: _commandGold),
+                        title: Text(root['path']?.toString() ?? 'Approved folder', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text('${root['file_count'] ?? 0} indexed files • ${root['enabled'] == true ? 'Enabled' : 'Disabled'}'),
+                      )),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _fileQueryController,
+                      decoration: const InputDecoration(
+                        labelText: 'Search approved files',
+                        hintText: 'e.g. project proposal, notes, photo',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                      onSubmitted: (_) => _searchFiles(),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _filesBusy || !_canAccessFiles ? null : _searchFiles,
+                      icon: const Icon(Icons.manage_search_rounded),
+                      label: const Text('Search files'),
+                    ),
+                    if (_fileResults.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      ..._fileResults.map((file) => Card(
+                        color: _commandSurface,
+                        child: ListTile(
+                          leading: const Icon(Icons.insert_drive_file_outlined, color: _commandGold),
+                          title: Text(file['name']?.toString() ?? 'File', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text('${file['extension'] ?? 'file'} • ${file['size'] ?? 0} bytes • ${file['modified'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: _filesBusy ? null : () => _previewFile(file),
+                        ),
+                      )),
+                    ] else if (_approvedRoots.isNotEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Text('No search results yet. Search to view indexed files.', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                      ),
+                    if (_selectedFile != null) ...[
+                      const SizedBox(height: 14),
+                      Card(
+                        color: _commandSurface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(_selectedFile!['name']?.toString() ?? 'Selected file',
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                            const SizedBox(height: 6),
+                            if (_filePreview != null) ...[
+                              Text('Type: ${_filePreview!['extension'] ?? 'unknown'} • Size: ${_filePreview!['size'] ?? 'unknown'} bytes',
+                                  style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                              if (_filePreview!['note'] != null)
+                                Text(_filePreview!['note'].toString(), style: const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                              const SizedBox(height: 8),
+                              const Text('Extracted text preview (untrusted file content)',
+                                  style: TextStyle(color: _commandGold, fontSize: 12, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 5),
+                              SelectableText(
+                                _filePreview!['excerpt']?.toString().isNotEmpty == true
+                                    ? _filePreview!['excerpt'].toString()
+                                    : 'No text preview available for this file.',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                              ),
+                              if (_filePreview!['open_result'] != null) ...[
+                                const SizedBox(height: 8),
+                                Text('PC response: ${_filePreview!['open_result']}', style: const TextStyle(color: Colors.greenAccent, fontSize: 12)),
+                              ],
+                            ],
+                            const SizedBox(height: 12),
+                            if (!_scopes.contains('files.open'))
+                              _notice('Open permission not granted', 'The PC owner must grant files.open to open files remotely.')
+                            else
+                              FilledButton.icon(
+                                onPressed: _filesBusy || _filePreview == null ? null : _openSelectedFile,
+                                icon: const Icon(Icons.open_in_new_rounded),
+                                label: const Text('Review and open on PC'),
+                              ),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ],
+                  if (_fileError != null) ...[
+                    const SizedBox(height: 10),
+                    _notice('File browser error', _fileError!, isError: true),
+                  ],
+                  if (_filesBusy) const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(child: CircularProgressIndicator(color: _commandGold)),
+                  ),
                   const SizedBox(height: 20),
                   const Text(
                     'KALI only sends registered, typed actions. It does not provide arbitrary terminal or shell access. Every PC response is checked against the PC signing key.',
