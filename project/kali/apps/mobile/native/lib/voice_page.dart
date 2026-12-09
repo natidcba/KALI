@@ -71,8 +71,8 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         _available = available;
         _voices = availableVoices;
         if (feminine.isNotEmpty) {
-          _selectedVoice = feminine.first['name']?.toString();
-          _tts.setVoice(Map<String, String>.from(feminine.first.map(
+          _selectedVoice = _voiceId(feminine.first);
+          await _tts.setVoice(Map<String, String>.from(feminine.first.map(
             (key, value) => MapEntry(key.toString(), value.toString()),
           )));
         }
@@ -84,6 +84,8 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       if (mounted) setState(() => _status = 'Voice setup failed: $error');
     }
   }
+
+  String _voiceId(Map voice) => '${voice['name'] ?? 'System voice'}|${voice['locale'] ?? ''}';
 
   Future<void> _startListening() async {
     if (!_available || _speaking) return;
@@ -232,15 +234,19 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
                 hint: const Text('Use device default voice'),
                 items: _voices.map((voice) {
                   final name = voice['name']?.toString() ?? 'System voice';
-                  return DropdownMenuItem(value: name, child: Text(name, overflow: TextOverflow.ellipsis));
+                  final locale = voice['locale']?.toString() ?? '';
+                  return DropdownMenuItem(
+                    value: _voiceId(voice),
+                    child: Text('$name · $locale', overflow: TextOverflow.ellipsis),
+                  );
                 }).toList(),
-                onChanged: (name) async {
-                  if (name == null) return;
-                  final voice = _voices.firstWhere((v) => v['name']?.toString() == name);
+                onChanged: (voiceId) async {
+                  if (voiceId == null) return;
+                  final voice = _voices.firstWhere((v) => _voiceId(v) == voiceId);
                   await _tts.setVoice(Map<String, String>.from(voice.map(
                     (key, value) => MapEntry(key.toString(), value.toString()),
                   )));
-                  if (mounted) setState(() => _selectedVoice = name);
+                  if (mounted) setState(() => _selectedVoice = voiceId);
                 },
               ),
             ],
