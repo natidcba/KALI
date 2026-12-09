@@ -346,6 +346,14 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       conversationId: _conversationId,
     );
     _conversationId = response['conversation_id']?.toString();
+    final activeProfile = await _profileStore.load();
+    if (activeProfile != null) {
+      await KaliConversationSessionStore.save(
+        serverUrl: activeProfile.serverUrl,
+        deviceId: activeProfile.deviceId,
+        conversationId: _conversationId,
+      );
+    }
     final plan = response['plan'] as Map<String, dynamic>;
     final reply = plan['reply']?.toString().trim();
     return reply == null || reply.isEmpty ? 'KALI did not return a memory response.' : reply;
