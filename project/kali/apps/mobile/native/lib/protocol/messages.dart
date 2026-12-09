@@ -57,9 +57,10 @@ String kaliRequestSigningString({
 }
 
 String kaliPublicKeyFingerprint(String publicKeyBase64Url) {
-  final digest = sha256.convert(kaliBase64UrlDecode(
-    publicKeyBase64Url,
-    maxLength: 64,
-  )).toString().substring(0, 20).toUpperCase();
+  final publicKey = kaliBase64UrlDecode(publicKeyBase64Url, maxLength: 64);
+  if (publicKey.length != 32) {
+    throw const FormatException('Ed25519 public keys must be 32 bytes');
+  }
+  final digest = sha256.convert(publicKey).toString().substring(0, 20).toUpperCase();
   return RegExp(r'.{4}').allMatches(digest).map((m) => m.group(0)).join('-');
 }
