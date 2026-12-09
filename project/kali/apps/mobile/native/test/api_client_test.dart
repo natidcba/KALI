@@ -79,6 +79,53 @@ void main() {
     );
   });
 
+  test('pairing status and confirmation use the owner-approved API routes', () async {
+    final signer = await testSigner();
+    final requests = <http.Request>[];
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response('{"state":"pending_approval"}', 200);
+      }),
+    );
+
+    await client.pairingStatus('pr_0123456789abcdef');
+    await client.confirmPairing('pr_0123456789abcdef');
+
+    expect(requests[0].method, 'GET');
+    expect(requests[0].url.path, '/api/v1/pairing/pr_0123456789abcdef');
+    expect(requests[0].headers.containsKey('X-Kali-Signature'), isTrue);
+    expect(requests[1].method, 'POST');
+    expect(requests[1].url.path,
+        '/api/v1/pairing/pr_0123456789abcdef/confirm');
+    expect(requests[1].body, '{}');
+    expect(requests[1].headers.containsKey('X-Kali-Signature'), isTrue);
+  });
+
+  test('device operations use validated IDs and signed requests', () async {
+    final signer = await testSigner();
+    http.Request? captured;
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response('{"devices":[]}', 200);
+      }),
+    );
+
+    await client.devices();
+    expect(captured!.url.path, '/api/v1/devices');
+    expect(captured!.headers.containsKey('X-Kali-Signature'), isTrue);
+    expect(() => client.pairingStatus('../not-an-id'), throwsArgumentError);
+  });
+
   test('rejects plaintext remote server URLs', () async {
     final signer = await testSigner();
     expect(
