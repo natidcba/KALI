@@ -69,15 +69,16 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
             name.contains('jenny') || name.contains('aria') ||
             name.contains('sara') || name.contains('hazel');
       }).toList();
+      if (feminine.isNotEmpty) {
+        await _tts.setVoice(Map<String, String>.from(feminine.first.map(
+          (key, value) => MapEntry(key.toString(), value.toString()),
+        )));
+      }
+      if (!mounted) return;
       setState(() {
         _available = available;
         _voices = availableVoices;
-        if (feminine.isNotEmpty) {
-          _selectedVoice = _voiceId(feminine.first);
-          await _tts.setVoice(Map<String, String>.from(feminine.first.map(
-            (key, value) => MapEntry(key.toString(), value.toString()),
-          )));
-        }
+        if (feminine.isNotEmpty) _selectedVoice = _voiceId(feminine.first);
         _status = available
             ? 'Ready. Tap the microphone and speak.'
             : 'Speech recognition is unavailable on this device.';
