@@ -294,6 +294,7 @@ void main() {
     final messages = await client.conversationMessages(
       'cv_0123456789abcdef', limit: 40,
     );
+    await client.renameConversation('cv_0123456789abcdef', 'New title');
     await client.deleteConversation('cv_0123456789abcdef');
     await client.deleteConversation();
 
@@ -303,11 +304,13 @@ void main() {
       'POST /api/v1/conversations',
       'GET /api/v1/conversations',
       'GET /api/v1/conversations/cv_0123456789abcdef/messages',
+      'PATCH /api/v1/conversations/cv_0123456789abcdef',
       'DELETE /api/v1/conversations/cv_0123456789abcdef',
       'DELETE /api/v1/conversations',
     ]);
     expect(requests[0].body, '{"title":"Study notes"}');
     expect(requests[2].url.queryParameters['limit'], '40');
+    expect(requests[3].body, '{"title":"New title"}');
     expect(requests.every((r) => r.headers.containsKey('X-Kali-Signature')), isTrue);
     expect(
       () => client.conversationMessages('../invalid'),
