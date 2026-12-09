@@ -192,12 +192,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       }
 
       if (KaliConversationCommand.isStartNew(text)) {
-        _conversationId = null;
-        await KaliConversationSessionStore.clear();
-        await _deliverReply(
-          'Started a fresh conversation. Your previous saved conversations are not deleted.',
-          status: 'New conversation ready.',
-        );
+        await _startNewConversation();
         return;
       }
 
@@ -335,6 +330,22 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         _speaking = false;
       });
     }
+  }
+
+  Future<void> _startNewConversation() async {
+    _conversationId = null;
+    await KaliConversationSessionStore.clear();
+    if (!mounted) return;
+    _text.clear();
+    setState(() {
+      _transcript = '';
+      _reply = '';
+      _status = 'New conversation ready.';
+    });
+    await _deliverReply(
+      'Started a fresh conversation. Your previous saved conversations are not deleted.',
+      status: 'New conversation ready.',
+    );
   }
 
   Future<String?> _remoteMemoryReply(String text) async {
@@ -536,6 +547,12 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.send_rounded),
               label: Text(_chatBusy ? 'Thinking…' : 'Send to KALI'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _chatBusy ? null : _startNewConversation,
+              icon: const Icon(Icons.add_comment_rounded),
+              label: const Text('New conversation'),
             ),
             if (_reply.isNotEmpty) ...[
               const SizedBox(height: 14),
