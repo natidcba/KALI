@@ -28,6 +28,17 @@ jobs:
         run: flutter pub get
       - name: Generate Android platform project
         run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
+      - name: Declare microphone permission for push-to-talk
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          content = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+          if 'android.permission.RECORD_AUDIO' not in content:
+              content = content.replace('<application', permission + '    <application', 1)
+          manifest.write_text(content)
+          PY
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload debug APK
