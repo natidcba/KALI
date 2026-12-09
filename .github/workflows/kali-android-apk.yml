@@ -47,7 +47,7 @@ jobs:
               </queries>
           '''
           if '<queries>' not in content:
-              content = content.replace('<application', queries + '\\n    <application', 1)
+              content = content.replace('<application', queries + '\n    <application', 1)
           permissions = [
               '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
