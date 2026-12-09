@@ -1,0 +1,33 @@
+name: KALI Flutter CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "project/kali/apps/mobile/native/**"
+      - ".github/workflows/kali-flutter-ci.yml"
+  pull_request:
+    paths:
+      - "project/kali/apps/mobile/native/**"
+      - ".github/workflows/kali-flutter-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter analyze and widget tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project/kali/apps/mobile/native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
