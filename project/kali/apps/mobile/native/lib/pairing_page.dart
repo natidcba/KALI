@@ -19,7 +19,6 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
   final _keyStore = KaliDeviceKeyStore();
   KaliApiClient? _api;
   String? _pairingId;
-  String? _phoneId;
   String _state = 'not_started';
   String? _fingerprint;
   String? _error;
@@ -71,7 +70,6 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
       if (!mounted) return;
       setState(() {
         _pairingId = pairingId;
-        _phoneId = phoneId;
         _fingerprint = result.body['phone_fingerprint']?.toString();
         _state = result.body['state']?.toString() ?? 'pending_approval';
       });
@@ -163,7 +161,6 @@ class _KaliPairingPageState extends State<KaliPairingPage> {
                   setState(() {
                     _api = null;
                     _pairingId = null;
-                    _phoneId = null;
                     _fingerprint = null;
                     _state = 'not_started';
                     _error = null;
