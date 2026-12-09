@@ -16,6 +16,13 @@ void main() {
       await service.delete(saved.id);
       expect(await service.list(), isEmpty);
     });
+    test('clear removes all phone-only memories', () async {
+      final service = KaliMemoryService.instance;
+      await service.add('First saved note.');
+      await service.add('Second saved note.');
+      await service.clear();
+      expect(await service.list(), isEmpty);
+    });
     test('rejects empty and oversized memories', () async {
       final service = KaliMemoryService.instance;
       expect(() => service.add('  '), throwsArgumentError);
