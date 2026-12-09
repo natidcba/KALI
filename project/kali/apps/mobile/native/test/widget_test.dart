@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kali_mobile/main.dart';
 
 void main() {
-  testWidgets('KALI native preview renders its main navigation', (tester) async {
+  testWidgets('KALI native app renders navigation and opens pairing', (tester) async {
     await tester.pumpWidget(const KaliApp());
 
     expect(find.text('KALI'), findsOneWidget);
@@ -15,6 +15,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your devices'), findsOneWidget);
-    expect(find.text('No paired devices'), findsOneWidget);
+    expect(find.text('No paired devices loaded'), findsOneWidget);
+    await tester.tap(find.text('Pair a computer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Secure device pairing'), findsOneWidget);
+    expect(find.text('Server address'), findsOneWidget);
   });
 }
