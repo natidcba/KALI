@@ -65,3 +65,6 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Follow-up: the configured wake phrase and greeting are now honored inside an active push-to-talk session (for example, saying "Hey KALI" produces the configured "Hey Nati" greeting). This is not an always-on/background wake listener.
 - Added preference persistence tests and natural-language command recognition tests.
 - CI note: GitHub Actions runs triggered during this change have been returning failures before any job steps are reported (empty step lists and no retrievable job logs). This prevents a trustworthy build/test result; investigate repository Actions availability/billing or runner setup before treating CI as green.
+
+- Voice interaction improvement: a completed push-to-talk utterance is now submitted automatically after Android speech recognition marks it final. Typed messages still use the Send button. Recognized app/search commands are routed to phone actions without requiring a paired PC; ordinary conversation is sent to the configured AI chat service.
+- The default wake phrase currently produces the configured greeting only inside a user-started push-to-talk session. No background microphone or always-on wake service has been implemented.
