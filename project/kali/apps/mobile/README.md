@@ -1,11 +1,20 @@
-# Native (Flutter) app - NOT BUILT
+# Native Flutter app — v0.4 foundation
 
-The phone client that exists today is the web app in `apps/web` (see docs/ANDROID_INSTALL.md). The Flutter app was not built: no Flutter/Dart/Android
-toolchain in the build environment, so code could not be compiled, analysed or run.
+**Status: UI foundation added; not yet compiled on a developer machine or tested on a physical Android device. No APK is published.**
 
-A native app would add what a browser cannot do: automatic PC discovery (UDP/mDNS), an always-on wake word, background operation, Android Keystore.
+The existing phone client remains the web app in `apps/web`. The new Flutter source is in `native/` and contains the black-and-gold Home, Devices, Activity, and Settings navigation plus a widget test. It is deliberately labelled as a preview: pairing, device commands, file access, microphone capture, and voice activation are not active yet.
 
-## Ready for it
-* `packages/protocol/openapi.yaml` (generated from the real routes, drift-tested) and `examples/signing_vector.json` (Dart is correct only if it reproduces every signature and canonical-JSON case byte-for-byte).
-* `apps/web/public/js/{crypto,api,voice,theme,format}.js` - a complete, tested reference implementation of signing, pairing, result verification, wake-word logic and theming to port.
-* Protocol contract: Ed25519 non-exportable key; every request signed; commands signed by the phone; results verified against the PC key pinned at pairing; fingerprints compared on both screens; AI output is proposals only.
+## Next implementation steps
+1. Set up Flutter CI and keep analyzer/widget tests green.
+2. Port canonical JSON and Ed25519 signing from the web reference and reproduce every case in `packages/protocol/examples/signing_vector.json` byte-for-byte.
+3. Add Android Keystore-backed key management only after verifying provider support on the target device.
+4. Implement signed API requests, pairing proof, fingerprint pinning, and verified command results.
+5. Add push-to-talk with explicit microphone permission and visible recording state.
+6. Test pairing and command flows with the Windows agent and on the Galaxy A31 before producing a release APK.
+
+## Protocol references
+- `packages/protocol/openapi.yaml` — generated API contract.
+- `packages/protocol/examples/signing_vector.json` — canonical JSON, Ed25519 signatures, pairing proof, and request-signing vectors.
+- `apps/web/public/js/crypto.js` and `apps/web/public/js/api.js` — reference implementation to port, not replace.
+
+**Security contract:** Ed25519 keys; every request signed; commands signed by the phone; results verified against the PC key pinned at pairing; fingerprints compared on both screens; AI output remains proposals only. Do not introduce a parallel signing protocol.
