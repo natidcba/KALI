@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'devices_page.dart';
 import 'pairing_page.dart';
+import 'voice_page.dart';
 
 void main() {
   runApp(const KaliApp());
@@ -209,6 +210,12 @@ class _PrototypePill extends StatelessWidget {
 class _HomePage extends StatelessWidget {
   const _HomePage();
 
+  Future<void> _openVoice(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const KaliVoicePage()),
+    );
+  }
+
   Future<void> _openPairing(BuildContext context) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const KaliPairingPage()),
@@ -261,6 +268,13 @@ class _HomePage extends StatelessWidget {
                 SizedBox(width: 12),
                 Expanded(child: _StatusCard(icon: Icons.shield_outlined, label: 'Security', value: 'Owner approved')),
               ],
+            ),
+            const SizedBox(height: 18),
+            _ActionTile(
+              icon: Icons.mic_rounded,
+              title: 'Talk to KALI',
+              subtitle: 'Try push-to-talk and the selectable voice',
+              onTap: () => _openVoice(context),
             ),
             const SizedBox(height: 18),
             const _SectionHeading('Quick actions'),
