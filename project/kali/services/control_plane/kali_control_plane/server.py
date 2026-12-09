@@ -47,6 +47,7 @@ SCHEMAS = {
     "empty": _obj({}, []),
     "settings": ksettings.SCHEMA,
     "conversation": _obj({"title": {"type": "string", "minLength": 1, "maxLength": 80}}, []),
+    "conversation_rename": _obj({"title": {"type": "string", "minLength": 1, "maxLength": 80}}, ["title"]),
     "chat": _obj({"agent_id": {"type": "string", "pattern": _ID}, "text": {"type": "string", "minLength": 1, "maxLength": 2000},
                   "conversation_id": {"type": ["string", "null"], "pattern": _ID}, "incognito": {"type": "boolean"}}, ["agent_id", "text"]),
     "memory": _obj({"text": {"type": "string", "minLength": 3, "maxLength": 500}}, ["text"]),
@@ -153,6 +154,7 @@ class ControlPlaneServer:
         add("PUT", "/api/v1/settings", self.h_put_settings, "device:phone", "Change settings at any time (partial update)")
         add("POST", "/api/v1/conversations", self.h_new_conv, "device:phone", "Start a saved conversation")
         add("GET", "/api/v1/conversations", self.h_list_conv, "device:phone", "List saved conversations")
+        add("PATCH", "/api/v1/conversations/{conversation_id}", self.h_rename_conv, "device:phone", "Rename one conversation")
         add("DELETE", "/api/v1/conversations", self.h_del_all_conv, "device:phone", "Delete ALL saved conversations")
         add("GET", "/api/v1/conversations/{conversation_id}/messages", self.h_messages, "device:phone", "Read a conversation")
         add("DELETE", "/api/v1/conversations/{conversation_id}", self.h_del_conv, "device:phone", "Delete one conversation")
@@ -246,6 +248,11 @@ class ControlPlaneServer:
 
     async def h_list_conv(self, req, p):
         return 200, {"conversations": self.core.list_conversations(self._auth(req))}
+
+    async def h_rename_conv(self, req, p):
+        dev = self._auth(req)
+        title = req.json(SCHEMAS["conversation_rename"])["title"]
+        return 200, self.core.rename_conversation(dev, p["conversation_id"], title)
 
     async def h_del_all_conv(self, req, p):
         return 200, self.core.delete_conversation(self._auth(req), None)
