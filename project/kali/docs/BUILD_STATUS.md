@@ -50,3 +50,14 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 
 ## Next steps (suggested order)
 1. Push to GitHub -> read the Windows CI result. 2. Install the web app on your phone (`docs/ANDROID_INSTALL.md`) and report what breaks. 3. Turn on PC voice mode on your PC (`kali_agent voice enable`, add Vosk + a model) and try "Hey KALI ...". 4. Build the native Android app on a machine with Flutter/Android Studio - it unlocks screen-off listening.
+
+
+## 2026-12-09 — phone-native assistant actions
+
+- Added locally persisted assistant identity preferences: assistant name, wake phrase, and wake response.
+- Added an Assistant Identity settings screen.
+- Added phone-side natural-language action matching for launching Spotify/YouTube/YouTube Music and opening Google or ChatGPT search URLs. These actions do not require a paired PC.
+- Routed recognized phone actions through the voice page before the remote AI chat path.
+- Added tests for supported command recognition and for avoiding false classification of ordinary conversation.
+- Important: this is not background wake-word listening. The wake phrase is currently a saved preference only; push-to-talk remains the active voice mode. Open-ended AI chat and advice still require the configured KALI AI service. App launch/search support depends on Android app handlers and network availability.
+- Pending verification: Flutter analysis, widget/unit tests, Android APK build, and physical testing on the Galaxy A31.
