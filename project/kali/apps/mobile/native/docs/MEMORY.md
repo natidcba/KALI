@@ -34,3 +34,13 @@ A maximum of 50 notes and 500 characters per note is enforced by the respective 
 ## Verification
 
 Automated tests cover phone-only add/list/update/delete, input limits, explicit command parsing, and signed remote memory/settings API requests. Flutter CI and Android APK CI have not yet produced usable job logs or a verified APK in the current GitHub Actions runs. Physical testing on the Galaxy A31 remains outstanding.
+
+
+## Conversational continuity
+
+- The phone stores only the active server conversation ID plus the paired server URL and phone device ID. It does not copy chat messages into local preferences.
+- On the next voice-page session, KALI resumes that conversation so the control plane can provide recent turns as context.
+- If the paired server or phone identity changes, the saved pointer is cleared rather than reused across profiles.
+- The control plane remains authoritative: when server chat history is disabled, its response contains no conversation ID and the phone clears the saved pointer. Incognito chats likewise do not retain a conversation.
+- Clearing server conversation history invalidates the conversation on the server; the local pointer is not a backup of that history.
+- This improves follow-up context across app restarts, but does not make KALI an always-on listener. Voice capture still requires the user to start push-to-talk.
