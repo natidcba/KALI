@@ -28,12 +28,26 @@ jobs:
         run: flutter pub get
       - name: Generate Android platform project
         run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
-      - name: Declare microphone, camera and notification permissions
+      - name: Install KALI native Android app catalog
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/negusdigital/kali
+          cp android_templates/MainActivity.kt android/app/src/main/kotlin/com/negusdigital/kali/MainActivity.kt
+      - name: Declare microphone, camera, notification and launcher visibility settings
         run: |
           python3 - <<'PY'
           from pathlib import Path
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           content = manifest.read_text()
+          queries = '''
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+              </queries>
+          '''
+          if '<queries>' not in content:
+              content = content.replace('<application', queries + '\\n    <application', 1)
           permissions = [
               '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
