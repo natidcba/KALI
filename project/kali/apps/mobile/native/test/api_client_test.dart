@@ -223,6 +223,50 @@ void main() {
     client.close();
   });
 
+
+  test('assistant chat uses the signed conversation endpoint', () async {
+    final signer = await testSigner();
+    http.Request? captured;
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'conversation_id': 'cv_0123456789abcdef',
+          'plan': {
+            'reply': 'Hello from KALI.',
+            'proposals': [],
+            'rejected': [],
+            'source': 'deterministic',
+            'ai_available': false,
+            'notice': 'No AI model is configured; using basic commands.',
+          },
+        }), 200);
+      }),
+    );
+
+    final response = await client.chat(
+      agentId: 'ag_0123456789abcdef',
+      text: 'Hello KALI',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/assistant/chat');
+    expect(captured!.headers.containsKey('X-Kali-Signature'), isTrue);
+    final body = jsonDecode(captured!.body) as Map<String, dynamic>;
+    expect(body['agent_id'], 'ag_0123456789abcdef');
+    expect(body['text'], 'Hello KALI');
+    expect(body['conversation_id'], isNull);
+    expect(body['incognito'], isFalse);
+    expect(response['conversation_id'], 'cv_0123456789abcdef');
+    expect((response['plan'] as Map)['reply'], 'Hello from KALI.');
+    client.close();
+  });
+
   test('rejects plaintext remote server URLs', () async {
     final signer = await testSigner();
     expect(
