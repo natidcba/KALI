@@ -108,3 +108,16 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - GitHub Actions runs triggered by the installed-app discovery changes completed with failure: Flutter CI run `48393039855`, Android APK run `48393039831`, and cross-platform CI run `48393077925`.
 - The GitHub job endpoint returned no steps for these jobs; the job-log endpoint has not provided usable logs. The runs started and completed within a few seconds, before any step was reported. The failure cause remains unknown and cannot be attributed to the new Kotlin/Dart code from the available evidence.
 - No APK artifact was produced for this milestone. The native app catalog is committed source only and remains unverified until CI diagnostics are restored and the Android 12 device test is completed.
+
+
+## 2026-12-09 — user-controlled local memory milestone
+
+- Added a phone-local memory store with explicit add, list, update, and delete operations; capped at 50 notes and 500 characters per note.
+- Added a KALI memory screen reachable from Home, with manual add/edit/delete controls.
+- Added explicit remember/save commands in the voice/chat input, including "Hey Kali, remember that I prefer short explanations".
+- Added local recall phrases: "What do you remember?", "Show my memories", and "What have you remembered?" (speaks up to eight saved notes).
+- Added automated tests for persistence operations, input limits, and command parsing.
+- Privacy boundary: notes remain in the phone app's SharedPreferences. They are not synced to PC or included in remote AI requests. SharedPreferences is not encrypted memory; users should not save passwords or secrets.
+- Added the mobile app memory documentation.
+- Verification remains pending: GitHub Actions jobs continue to fail within seconds with no reported steps or retrievable logs; no APK has been verified and no physical Galaxy A31 test has been performed.
+- Next: stabilize CI/build first, then design a separate explicit opt-in to share selected memories with the remote AI assistant. Do not silently upload local memory.
