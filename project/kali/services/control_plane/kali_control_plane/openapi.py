@@ -11,6 +11,7 @@ BODIES = {
     ("POST", "/api/v1/pairing/{pairing_id}/decision"): "decision", ("POST", "/api/v1/pairing/{pairing_id}/confirm"): "empty",
     ("POST", "/api/v1/devices/{device_id}/commands"): "command", ("POST", "/api/v1/commands/{command_id}/confirm"): "command",
     ("POST", "/api/v1/assistant/plan"): "assistant", ("PUT", "/api/v1/settings"): "settings", ("POST", "/api/v1/conversations"): "conversation",
+    ("PATCH", "/api/v1/conversations/{conversation_id}"): "conversation_rename",
     ("POST", "/api/v1/assistant/chat"): "chat", ("POST", "/api/v1/memory"): "memory",
 }
 
