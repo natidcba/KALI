@@ -195,10 +195,17 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       if (lowerRequest == 'what are my reminders' || lowerRequest == 'my reminders' ||
           lowerRequest == 'what is my schedule' || lowerRequest == 'what is my schedule for today') {
         final reminders = await KaliReminderService.instance.list();
-        final pending = reminders.where((item) => !item.completed && item.scheduledAt.isAfter(DateTime.now())).toList();
+        final now = DateTime.now();
+        final todayOnly = lowerRequest.endsWith('for today');
+        final pending = reminders.where((item) {
+          final when = item.scheduledAt;
+          final isToday = when.year == now.year && when.month == now.month && when.day == now.day;
+          return !item.completed && when.isAfter(now) && (!todayOnly || isToday);
+        }).toList();
         final summary = pending.isEmpty
-            ? 'You have no upcoming reminders.'
-            : 'Your upcoming reminders are: ' + pending.take(5).map((item) => item.title + ', ' + TimeOfDay.fromDateTime(item.scheduledAt).format(context)).join('; ');
+            ? (todayOnly ? 'You have no more reminders scheduled for today.' : 'You have no upcoming reminders.')
+            : (todayOnly ? 'For today: ' : 'Your upcoming reminders are: ') +
+                pending.take(5).map((item) => item.title + ', ' + TimeOfDay.fromDateTime(item.scheduledAt).format(context)).join('; ');
         await _deliverReply(summary);
         return;
       }
