@@ -7,6 +7,7 @@ import 'assistant_settings_page.dart';
 import 'camera_scan_page.dart';
 import 'devices_page.dart';
 import 'installed_apps_page.dart';
+import 'memory_page.dart';
 import 'pairing_page.dart';
 import 'reminders_page.dart';
 import 'voice_page.dart';
@@ -312,6 +313,15 @@ class _HomePage extends StatelessWidget {
               title: 'Reminders & schedule',
               subtitle: 'Create local reminders and manage your day',
               onTap: () => _openReminders(context),
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: Icons.psychology_alt_rounded,
+              title: 'KALI memory',
+              subtitle: 'Review, add, edit or delete saved notes',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const KaliMemoryPage()),
+              ),
             ),
             const SizedBox(height: 18),
             const _SectionHeading('Quick actions'),
