@@ -53,7 +53,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
       _api=KaliApiClient(baseUrl:p.serverUrl,signer:signer,deviceId:p.deviceId);
       if(mounted) setState(()=>_loading=false);
       if(_online && _scopes.contains('files.read')) await _loadRoots();
-    } catch(e){if(mounted)setState(()=>{_loading=false,_error=e.toString()});}
+    } catch(e){if(mounted)setState(() { _loading=false; _error=e.toString(); });}
   }
 
   Future<Map<String,dynamic>> _call(String tool, Map<String,dynamic> args) async {
@@ -68,7 +68,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
       final raw=r['data'] is Map ? r['data']['roots'] : null;
       if(raw is! List) throw const FormatException('Invalid approved-folder list from PC.');
       final roots=raw.whereType<Map>().map((v)=>Map<String,dynamic>.from(v)).where((v)=>v['enabled']==true).toList();
-      if(mounted)setState(()=>{_roots=roots,_rootId=_rootId??(roots.isEmpty?null:roots.first['root_id'] as int)});
+      if(mounted)setState(() { _roots=roots; _rootId=_rootId??(roots.isEmpty?null:roots.first['root_id'] as int); });
     }catch(e){if(mounted)setState(()=>_error=e.toString());}
   }
 
@@ -98,7 +98,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
 
   Future<void> _upload() async {
     if(_busy||!_transferAllowed)return;
-    setState(()=>{_busy=true,_error=null,_success=null,_progress=0});
+    setState(() { _busy=true; _error=null; _success=null; _progress=0; });
     String? uploadId;
     try {
       if(_roots.isEmpty) await _loadRoots();
@@ -128,17 +128,17 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
           final bytes=await handle.read(chunkSize);
           if(bytes.isEmpty) throw const FormatException('The source file changed during upload.');
           await _call('files.upload_chunk',{'upload_id':uploadId,'index':i,'data':base64Encode(bytes)});
-          if(mounted&&(i%3==0||i==total-1))setState(()=>{_progress=.05+.90*(i+1)/total,_progressText='Sending · ${i+1} of $total chunks'});
+          if(mounted&&(i%3==0||i==total-1))setState(() { _progress=.05+.90*(i+1)/total; _progressText='Sending · ${i+1} of $total chunks'; });
         }
       } finally {await handle.close();}
-      if(mounted)setState(()=>{_progress=.97,_progressText='Verifying on PC'});
+      if(mounted)setState(() { _progress=.97; _progressText='Verifying on PC'; });
       final done=await _call('files.upload_finish',{'upload_id':uploadId});
       if(done['status']!='ok'||done['data'] is! Map) throw StateError('PC could not verify and save the file.');
       final saved=done['data'] as Map; uploadId=null;
-      if(mounted)setState(()=>{_progress=1,_progressText='Upload complete',_success='Saved as ${saved['saved_as']} in KALI Inbox on ${widget.device['name']??'your PC'}.'});
+      if(mounted)setState(() { _progress=1; _progressText='Upload complete'; _success='Saved as ${saved['saved_as']} in KALI Inbox on ${widget.device['name']??'your PC'}.'; });
     } on _Cancelled {
       if(uploadId!=null){try{await _call('files.upload_cancel',{'upload_id':uploadId});}catch(_){}}
-      if(mounted)setState(()=>{_progress=0,_progressText=''});
+      if(mounted)setState(() { _progress=0; _progressText=''; });
     } catch(e) {
       if(uploadId!=null){try{await _call('files.upload_cancel',{'upload_id':uploadId});}catch(_){}}
       if(mounted)setState(()=>_error=e.toString());
@@ -148,7 +148,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
   Future<void> _download(Map<String,dynamic> file) async {
     if(_busy||!_transferAllowed)return;
     final id=file['file_id']; if(id is! int)return;
-    setState(()=>{_busy=true,_error=null,_success=null,_progress=0,_progressText='Preparing download'});
+    setState(() { _busy=true; _error=null; _success=null; _progress=0; _progressText='Preparing download'; });
     File? partial; IOSink? sink;
     try {
       final result=await _call('files.download_info',{'file_id':id});
@@ -168,7 +168,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
         final bytes=base64Decode(data['data'] as String);
         if(bytes.length>_chunk)throw const FormatException('File chunk exceeded the allowed size.');
         sink.add(bytes);
-        if(mounted&&(i%3==0||i==chunks-1))setState(()=>{_progress=(i+1)/chunks,_progressText='Downloading · ${i+1} of $chunks chunks'});
+        if(mounted&&(i%3==0||i==chunks-1))setState(() { _progress=(i+1)/chunks; _progressText='Downloading · ${i+1} of $chunks chunks'; });
       }
       await sink.flush();await sink.close();sink=null;
       if(await partial.length()!=size||(await sha256.bind(partial.openRead()).first).toString()!=expected)throw const FormatException('Checksum verification failed. The incomplete file was discarded.');
@@ -178,7 +178,7 @@ class _KaliTransfersPageState extends State<KaliTransfersPage> {
         dest=File('${dir.path}/$stem ($stamp)$ext');
       }
       await partial.rename(dest.path);partial=null;
-      if(mounted)setState(()=>{_progress=1,_progressText='Download verified',_success='Saved on this phone: ${dest.path}'});
+      if(mounted)setState(() { _progress=1; _progressText='Download verified'; _success='Saved on this phone: ${dest.path}'; });
     }catch(e){if(mounted)setState(()=>_error=e.toString());}
     finally{await sink?.close();if(partial!=null&&await partial.exists())await partial.delete();if(mounted)setState(()=>_busy=false);}
   }
@@ -234,7 +234,7 @@ class _SearchFilesState extends State<_SearchFiles>{
   final _query=TextEditingController();List<Map<String,dynamic>> _results=[];bool _busy=false;String? _error;
   @override void dispose(){_query.dispose();super.dispose();}
   Future<void> _search()async{
-    if(_busy||!widget.enabled)return;setState(()=>{_busy=true,_error=null});
+    if(_busy||!widget.enabled)return;setState(() { _busy=true; _error=null; });
     try{final q=_query.text.trim();final r=await widget.search('files.search',{if(q.isNotEmpty)'query':q,'limit':30,'sort':q.isEmpty?'newest':'relevance'});final raw=r['data'] is Map?r['data']['results']:null;if(raw is! List)throw const FormatException('Invalid file search results.');if(mounted)setState(()=>_results=raw.whereType<Map>().map((v)=>Map<String,dynamic>.from(v)).toList());}
     catch(e){if(mounted)setState(()=>_error=e.toString());}finally{if(mounted)setState(()=>_busy=false);}
   }
