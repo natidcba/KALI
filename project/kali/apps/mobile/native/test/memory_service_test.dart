@@ -19,6 +19,8 @@ void main() {
     test('rejects empty and oversized memories', () async {
       final service = KaliMemoryService.instance;
       expect(() => service.add('  '), throwsArgumentError);
+      expect(() => service.add('ok'), throwsArgumentError);
+      expect(() => service.update('missing', 'ok'), throwsArgumentError);
       expect(() => service.add(List<String>.filled(501, 'x').join()), throwsArgumentError);
     });
     test('parses explicit remember commands only', () {
