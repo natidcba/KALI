@@ -61,3 +61,7 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Added tests for supported command recognition and for avoiding false classification of ordinary conversation.
 - Important: this is not background wake-word listening. The wake phrase is currently a saved preference only; push-to-talk remains the active voice mode. Open-ended AI chat and advice still require the configured KALI AI service. App launch/search support depends on Android app handlers and network availability.
 - Pending verification: Flutter analysis, widget/unit tests, Android APK build, and physical testing on the Galaxy A31.
+
+- Follow-up: the configured wake phrase and greeting are now honored inside an active push-to-talk session (for example, saying "Hey KALI" produces the configured "Hey Nati" greeting). This is not an always-on/background wake listener.
+- Added preference persistence tests and natural-language command recognition tests.
+- CI note: GitHub Actions runs triggered during this change have been returning failures before any job steps are reported (empty step lists and no retrievable job logs). This prevents a trustworthy build/test result; investigate repository Actions availability/billing or runner setup before treating CI as green.
