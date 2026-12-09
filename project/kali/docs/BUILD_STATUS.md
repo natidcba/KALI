@@ -101,3 +101,10 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Added parser tests in `test/installed_apps_service_test.dart` and feature notes in `apps/mobile/native/docs/ANDROID_APP_DISCOVERY.md`.
 - Important: the Kotlin file is copied into the generated Android project during CI. It is not a directly installable Android source tree in the repository.
 - Verification is pending. No claim of a successful APK or real-device test until GitHub Actions succeeds and the app is tested on an Android 12 phone.
+
+
+### Follow-up verification — 2026-12-09
+
+- GitHub Actions runs triggered by the installed-app discovery changes completed with failure: Flutter CI run `48393039855`, Android APK run `48393039831`, and cross-platform CI run `48393077925`.
+- The GitHub job endpoint returned no steps for these jobs; the job-log endpoint has not provided usable logs. The runs started and completed within a few seconds, before any step was reported. The failure cause remains unknown and cannot be attributed to the new Kotlin/Dart code from the available evidence.
+- No APK artifact was produced for this milestone. The native app catalog is committed source only and remains unverified until CI diagnostics are restored and the Android 12 device test is completed.
