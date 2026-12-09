@@ -50,7 +50,7 @@ class KaliMemoryService {
 
   Future<void> update(String id, String content) async {
     final clean = content.trim();
-    if (clean.isEmpty) throw ArgumentError('Memory cannot be empty.');
+    if (clean.length < minContentLength) throw ArgumentError('Memory must contain at least 3 characters.');
     if (clean.length > maxContentLength) throw ArgumentError('Keep each memory under 500 characters.');
     final items = await list();
     final index = items.indexWhere((item) => item.id == id);
