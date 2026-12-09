@@ -42,6 +42,8 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   String _reply = '';
   bool _chatBusy = false;
   String _assistantName = KaliAssistantPreferences.defaultName;
+  String _wakePhrase = KaliAssistantPreferences.defaultWakePhrase;
+  String _wakeGreeting = KaliAssistantPreferences.defaultGreeting;
   final KaliPhoneActionService _phoneActions = KaliPhoneActionService();
 
   @override
@@ -52,8 +54,16 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   }
 
   Future<void> _loadAssistantIdentity() async {
-    final name = await KaliAssistantPreferences.name();
-    if (mounted) setState(() => _assistantName = name);
+    final values = await Future.wait([
+      KaliAssistantPreferences.name(),
+      KaliAssistantPreferences.wakePhrase(),
+      KaliAssistantPreferences.greeting(),
+    ]);
+    if (mounted) setState(() {
+      _assistantName = values[0];
+      _wakePhrase = values[1];
+      _wakeGreeting = values[2];
+    });
   }
 
   Future<void> _initialize() async {
@@ -163,6 +173,13 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       _reply = '';
     });
     try {
+      // While push-to-talk is active, the configured wake phrase gets its configured greeting.
+      if (text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim() ==
+          _wakePhrase.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim()) {
+        await _deliverReply(_wakeGreeting);
+        return;
+      }
+
       // Phone-native actions do not require a paired PC.
       final phoneReply = await _phoneActions.execute(text);
       if (phoneReply != null) {
