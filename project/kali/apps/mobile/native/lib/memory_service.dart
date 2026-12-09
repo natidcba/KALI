@@ -20,6 +20,7 @@ class KaliMemoryService {
   static final instance = KaliMemoryService._();
   static const _storageKey = 'kali_user_memory_v1';
   static const maxMemories = 50;
+  static const minContentLength = 3;
   static const maxContentLength = 500;
 
   Future<List<KaliMemory>> list() async {
@@ -36,7 +37,7 @@ class KaliMemoryService {
 
   Future<KaliMemory> add(String content) async {
     final clean = content.trim();
-    if (clean.isEmpty) throw ArgumentError('Memory cannot be empty.');
+    if (clean.length < minContentLength) throw ArgumentError('Memory must contain at least 3 characters.');
     if (clean.length > maxContentLength) throw ArgumentError('Keep each memory under 500 characters.');
     final items = await list();
     if (items.length >= maxMemories) throw StateError('KALI memory is full. Review or delete an existing memory first.');
