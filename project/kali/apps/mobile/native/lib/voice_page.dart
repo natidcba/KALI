@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
@@ -67,7 +69,6 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       await _tts.setSpeechRate(0.46);
       await _tts.setPitch(1.08);
       await _tts.setVolume(1.0);
-      await _initializeChat();
       final voices = await _tts.getVoices;
       if (!mounted) return;
       final availableVoices = (voices as List)
@@ -95,6 +96,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
             ? 'Ready. Tap the microphone and speak.'
             : 'Speech recognition is unavailable on this device.';
       });
+      unawaited(_initializeChat());
     } catch (error) {
       if (mounted) setState(() => _status = 'Voice setup failed: $error');
     }
