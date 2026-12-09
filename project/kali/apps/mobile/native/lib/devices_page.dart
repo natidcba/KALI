@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'pairing_page.dart';
+import 'commands_page.dart';
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
 import 'protocol/phone_profile_store.dart';
@@ -352,7 +353,18 @@ class _KaliDevicesPageState extends State<KaliDevicesPage> {
                   () => _runDeviceAction(device, active ? 'disconnect' : 'connect'),
               child: Text(active ? 'Disconnect' : 'Connect'),
             )),
-            const SizedBox(width: 10),
+            if (active) ...[
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(
+                onPressed: _busy || !online ? null : () {
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => KaliCommandsPage(device: device),
+                  ));
+                },
+                child: const Text('Control PC'),
+              )),
+            ],
+            const SizedBox(width: 8),
             IconButton(
               tooltip: 'Revoke pairing',
               onPressed: _busy ? null : () => _runDeviceAction(device, 'revoke'),
