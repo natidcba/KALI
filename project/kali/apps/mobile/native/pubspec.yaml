@@ -15,6 +15,8 @@ dependencies:
   http: ^1.2.2
   file_picker: ^10.3.10
   path_provider: ^2.1.5
+  speech_to_text: ^7.5.0
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
