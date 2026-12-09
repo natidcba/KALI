@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+
+import 'protocol/api_client.dart';
+import 'protocol/ed25519_signer.dart';
+
+const _pairGold = Color(0xFFD6AE55);
+const _pairSurface = Color(0xFF15171C);
+
+class KaliPairingPage extends StatefulWidget {
+  const KaliPairingPage({super.key});
+
+  @override
+  State<KaliPairingPage> createState() => _KaliPairingPageState();
+}
+
+class _KaliPairingPageState extends State<KaliPairingPage> {
+  final _server = TextEditingController();
+  final _code = TextEditingController();
+  final _keyStore = KaliDeviceKeyStore();
+  KaliApiClient? _api;
+  String? _pairingId;
+  String? _phoneId;
+  String _state = 'not_started';
+  String? _fingerprint;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _server.dispose();
+    _code.dispose();
+    _api?.close();
+    super.dispose();
+  }
+
+  Future<KaliApiClient> _clientFor(String deviceId) async {
+    final signer = await _keyStore.load() ?? await _keyStore.create();
+    return KaliApiClient(
+      baseUrl: _server.text.trim(),
+      signer: signer,
+      deviceId: deviceId,
+    );
+  }
+
+  Future<void> _startPairing() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final client = await _clientFor('pending-phone');
+      final result = await client.completePairing(
+        code: _code.text.trim(),
+        deviceName: 'KALI Android phone',
+        platform: 'android',
+        // Start with no PC permissions. The owner can only grant scopes
+        // explicitly requested here; broader access will be added separately.
+        requestedScopes: const <String>[],
+      );
+      result.throwIfError();
+      final pairingId = result.body['pairing_id']?.toString();
+      final phoneId = result.body['phone_id']?.toString();
+      if (pairingId == null || phoneId == null) {
+        throw const FormatException('Server response did not include pairing identifiers.');
+      }
+      final signedClient = await _clientFor(phoneId);
+      client.close();
+      _api?.close();
+      _api = signedClient;
+      if (!mounted) return;
+      setState(() {
+        _pairingId = pairingId;
+        _phoneId = phoneId;
+        _fingerprint = result.body['phone_fingerprint']?.toString();
+        _state = result.body['state']?.toString() ?? 'pending_approval';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendly(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refreshStatus() async {
+    final api = _api;
+    final id = _pairingId;
+    if (_busy || api == null || id == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await api.pairingStatus(id);
+      result.throwIfError();
+      final nextState = result.body['state']?.toString() ?? 'unknown';
+      if (!mounted) return;
+      setState(() => _state = nextState);
+      if (nextState == 'approved') {
+        final confirmed = await api.confirmPairing(id);
+        confirmed.throwIfError();
+        if (!mounted) return;
+        setState(() => _state = confirmed.body['state']?.toString() ?? 'active');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendly(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _friendly(Object error) {
+    if (error is KaliApiException) return '${error.code}: ${error.message}';
+    if (error is ArgumentError || error is FormatException) return error.toString();
+    return 'Could not reach the KALI server. Check the address and network connection.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final started = _pairingId != null;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pair a computer')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            const Icon(Icons.shield_outlined, color: _pairGold, size: 42),
+            const SizedBox(height: 14),
+            const Text('Secure device pairing',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text(
+              'Enter the KALI server address and the one-time code displayed by your PC agent.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.62), height: 1.45),
+            ),
+            const SizedBox(height: 24),
+            _field(_server, 'Server address', hint: 'https://your-kali-server.example'),
+            const SizedBox(height: 12),
+            _field(_code, 'One-time pairing code', hint: 'ABCD-1234',
+                enabled: !started),
+            const SizedBox(height: 16),
+            if (!started)
+              FilledButton(
+                onPressed: _busy ? null : _startPairing,
+                child: Text(_busy ? 'Starting…' : 'Request pairing'),
+              )
+            else ...[
+              _statusCard(),
+              const SizedBox(height: 14),
+              if (_fingerprint != null)
+                _infoLine('Phone fingerprint', _fingerprint!),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _busy ? null : _refreshStatus,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(_busy ? 'Checking…' : 'Check approval status'),
+              ),
+              TextButton(
+                onPressed: () {
+                  _api?.close();
+                  setState(() {
+                    _api = null;
+                    _pairingId = null;
+                    _phoneId = null;
+                    _fingerprint = null;
+                    _state = 'not_started';
+                    _error = null;
+                  });
+                },
+                child: const Text('Start over'),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.35)),
+                ),
+                child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+              ),
+            ],
+            const SizedBox(height: 20),
+            Text(
+              'Security: pairing does not grant PC file or command permissions in this first stage. The PC owner must approve the request. The phone confirms only after approval.',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.48), fontSize: 12, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label,
+      {required String hint, bool enabled = true}) {
+    return TextField(
+      controller: controller,
+      enabled: enabled,
+      autocorrect: false,
+      enableSuggestions: false,
+      keyboardType: TextInputType.url,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        filled: true,
+        fillColor: _pairSurface,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+  }
+
+  Widget _statusCard() {
+    final (label, detail, icon) = switch (_state) {
+      'pending_approval' => ('Waiting for PC approval', 'Approve this phone on the trusted PC before continuing.', Icons.hourglass_top_rounded),
+      'approved' => ('Approved', 'The PC approved this request. Confirming the pairing…', Icons.verified_outlined),
+      'active' => ('Paired successfully', 'The phone is now registered. No PC control permissions have been granted.', Icons.check_circle_outline_rounded),
+      'denied' => ('Request denied', 'The PC owner declined this pairing request.', Icons.cancel_outlined),
+      'expired' => ('Request expired', 'Create a new one-time code on the PC and start again.', Icons.timer_off_outlined),
+      'cancelled' || 'locked' => ('Pairing unavailable', 'The PC pairing request is no longer valid.', Icons.lock_outline_rounded),
+      _ => ('Pairing status: $_state', 'Refresh to check the latest server status.', Icons.info_outline_rounded),
+    };
+    return Card(
+      color: _pairSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Icon(icon, color: _pairGold, size: 30),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 5),
+                  Text(detail, style: const TextStyle(color: Colors.white60, height: 1.4)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoLine(String label, String value) => Card(
+        color: _pairSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              const SizedBox(height: 5),
+              SelectableText(value, style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      );
+}
