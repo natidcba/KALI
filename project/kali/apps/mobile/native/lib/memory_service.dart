@@ -64,7 +64,9 @@ class KaliMemoryService {
     await _save(items);
   }
 
-  Future<void> clear() async => (await SharedPreferences.getInstance()).remove(_storageKey);
+  Future<void> clear() async {
+    await (await SharedPreferences.getInstance()).remove(_storageKey);
+  }
 
   Future<void> _save(List<KaliMemory> items) async {
     await (await SharedPreferences.getInstance()).setString(_storageKey, jsonEncode(items.map((item) => item.toJson()).toList()));
