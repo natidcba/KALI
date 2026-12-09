@@ -2,7 +2,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 class KaliPhoneActionService {
   static final _openApp = RegExp(
-    r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube)(?:\s+(?:on|in)\s+my\s+phone)?$',
+    r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube|whatsapp|telegram|chrome|google maps|maps)(?:\s+(?:on|in)\s+my\s+phone)?$',
     caseSensitive: false,
   );
   static final _search = RegExp(
@@ -27,6 +27,11 @@ class KaliPhoneActionService {
       final uri = switch (label) {
         'spotify' => Uri.parse('spotify://'),
         'youtube music' => Uri.parse('https://music.youtube.com/'),
+        'youtube' => Uri.parse('https://www.youtube.com/'),
+        'whatsapp' => Uri.parse('whatsapp://'),
+        'telegram' => Uri.parse('tg://'),
+        'chrome' => Uri.parse('googlechrome://'),
+        'google maps' || 'maps' => Uri.parse('https://maps.google.com/'),
         _ => Uri.parse('https://www.youtube.com/'),
       };
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
