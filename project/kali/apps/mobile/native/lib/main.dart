@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-import 'pairing_page.dart';
 import 'devices_page.dart';
 
 void main() {
