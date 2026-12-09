@@ -74,7 +74,7 @@ class KaliMemoryService {
   }
 
   static String? memoryFromCommand(String input) {
-    final match = RegExp(r'^(?:hey[,\s]+)?(?:kali[,\s]+)?(?:please\s+)?(?:remember(?:\s+that)?|save\s+(?:this|that))\s+(.+)$', caseSensitive: false).firstMatch(input.trim());
+    final match = RegExp(r'^(?:hey[,\s]+)?(?:kali[,\s]+)?(?:please\s+)?(?:remember(?:\s+that)?|save\s+(?:this|that))[:,]?\s+(.+)$', caseSensitive: false).firstMatch(input.trim());
     final content = match?.group(1)?.trim().replaceFirst(RegExp(r'^[:,-]\s*'), '');
     if (content == null || content.isEmpty) return null;
     return content;
