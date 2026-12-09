@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'assistant_preferences.dart';
+import 'conversation_session_store.dart';
 import 'memory_service.dart';
 import 'phone_action_service.dart';
 import 'protocol/api_client.dart';
@@ -129,6 +130,12 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   Future<void> _initializeChat() async {
     try {
       final profile = await _profileStore.load();
+      if (profile != null) {
+        _conversationId = await KaliConversationSessionStore.load(
+          serverUrl: profile.serverUrl,
+          deviceId: profile.deviceId,
+        );
+      }
       if (profile == null) {
         if (mounted) setState(() => _status = 'Voice ready. Pair a computer to enable KALI chat.');
         return;
@@ -292,6 +299,14 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       final notice = plan['notice']?.toString();
       final proposals = plan['proposals'];
       _conversationId = response['conversation_id']?.toString();
+      final activeProfile = await _profileStore.load();
+      if (activeProfile != null) {
+        await KaliConversationSessionStore.save(
+          serverUrl: activeProfile.serverUrl,
+          deviceId: activeProfile.deviceId,
+          conversationId: _conversationId,
+        );
+      }
       final output = answer.isEmpty ? 'I could not form a response.' : answer;
       await _deliverReply(output, status: notice == null || notice.isEmpty
           ? '$_assistantName replied.'
