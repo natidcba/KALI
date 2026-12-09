@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'protocol/api_client.dart';
 import 'protocol/ed25519_signer.dart';
 import 'protocol/phone_profile_store.dart';
+import 'transfers_page.dart';
 
 const _commandGold = Color(0xFFD6AE55);
 const _commandSurface = Color(0xFF15171C);
@@ -429,6 +430,18 @@ class _KaliCommandsPageState extends State<KaliCommandsPage> {
                           style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.4),
                         ),
                       ),
+                    ),
+                  ],
+                  if (_scopes.contains('files.transfer')) ...[
+                    const SizedBox(height: 18),
+                    OutlinedButton.icon(
+                      onPressed: _filesBusy || !_canAccessFiles ? null : () {
+                        Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => KaliTransfersPage(device: widget.device),
+                        ));
+                      },
+                      icon: const Icon(Icons.sync_alt_rounded),
+                      label: const Text('Open secure file transfers'),
                     ),
                   ],
                   const SizedBox(height: 26),
