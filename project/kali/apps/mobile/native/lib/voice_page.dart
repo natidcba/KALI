@@ -41,6 +41,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
   String? _conversationId;
   String _reply = '';
   bool _chatBusy = false;
+  bool _autoDispatchedVoiceCommand = false;
   String _assistantName = KaliAssistantPreferences.defaultName;
   String _wakePhrase = KaliAssistantPreferences.defaultWakePhrase;
   String _wakeGreeting = KaliAssistantPreferences.defaultGreeting;
@@ -174,8 +175,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     });
     try {
       // While push-to-talk is active, the configured wake phrase gets its configured greeting.
-      if (text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim() ==
-          _wakePhrase.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim()) {
+      if (_matchesWakePhrase(text)) {
         await _deliverReply(_wakeGreeting);
         return;
       }
@@ -227,6 +227,10 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     }
   }
 
+  bool _matchesWakePhrase(String text) =>
+      text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim() ==
+      _wakePhrase.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').trim();
+
   Future<void> _deliverReply(String output, {String? status}) async {
     if (!mounted) return;
     setState(() {
@@ -248,6 +252,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
     await _tts.stop();
     setState(() {
       _transcript = '';
+      _autoDispatchedVoiceCommand = false;
       _status = 'Listening…';
       _listening = true;
     });
@@ -262,6 +267,12 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
           );
           if (result.finalResult) _status = 'Speech captured. You can edit it below.';
         });
+        if (result.finalResult &&
+            !_autoDispatchedVoiceCommand &&
+            (KaliPhoneActionService.recognizes(result.recognizedWords) || _matchesWakePhrase(result.recognizedWords))) {
+          _autoDispatchedVoiceCommand = true;
+          unawaited(_sendToKali());
+        }
       },
       listenOptions: stt.SpeechListenOptions(
         listenFor: const Duration(seconds: 30),
