@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'devices_page.dart';
+import 'pairing_page.dart';
 
 void main() {
   runApp(const KaliApp());
@@ -199,7 +200,7 @@ class _PrototypePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(30),
         ),
         child: const Text(
-          'UI PREVIEW',
+          'NATIVE APP',
           style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.bold),
         ),
       );
@@ -207,6 +208,12 @@ class _PrototypePill extends StatelessWidget {
 
 class _HomePage extends StatelessWidget {
   const _HomePage();
+
+  Future<void> _openPairing(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const KaliPairingPage()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => _PageFrame(
@@ -231,17 +238,18 @@ class _HomePage extends StatelessWidget {
                 children: [
                   const Icon(Icons.graphic_eq_rounded, color: _gold, size: 30),
                   const SizedBox(height: 18),
-                  const Text('KALI is ready to be connected', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  const Text('Connect your first computer',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Text(
-                    'The native interface is being prepared. No PC is connected in this preview.',
+                    'Pair this phone with your KALI PC agent to enable trusted device controls and file transfers.',
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.65), height: 1.45),
                   ),
                   const SizedBox(height: 18),
                   FilledButton.icon(
-                    onPressed: () => _showNotReady(context),
-                    icon: const Icon(Icons.mic_none_rounded),
-                    label: const Text('Push to talk — coming next'),
+                    onPressed: () => _openPairing(context),
+                    icon: const Icon(Icons.add_link_rounded),
+                    label: const Text('Pair a computer'),
                   ),
                 ],
               ),
@@ -249,22 +257,31 @@ class _HomePage extends StatelessWidget {
             const SizedBox(height: 18),
             const Row(
               children: [
-                Expanded(child: _StatusCard(icon: Icons.devices_rounded, label: 'Paired PCs', value: '0')),
+                Expanded(child: _StatusCard(icon: Icons.devices_rounded, label: 'Paired PCs', value: 'Open Devices')),
                 SizedBox(width: 12),
-                Expanded(child: _StatusCard(icon: Icons.shield_outlined, label: 'Security', value: 'Not paired')),
+                Expanded(child: _StatusCard(icon: Icons.shield_outlined, label: 'Security', value: 'Owner approved')),
               ],
             ),
             const SizedBox(height: 18),
             const _SectionHeading('Quick actions'),
             const SizedBox(height: 10),
-            _ActionTile(icon: Icons.add_link_rounded, title: 'Pair a computer', subtitle: 'Secure pairing will be enabled in a later build', onTap: () => _showNotReady(context)),
+            _ActionTile(
+              icon: Icons.add_link_rounded,
+              title: 'Pair a computer',
+              subtitle: 'Enter the PC server address and one-time pairing code',
+              onTap: () => _openPairing(context),
+            ),
             const SizedBox(height: 10),
-            _ActionTile(icon: Icons.folder_open_rounded, title: 'Browse PC files', subtitle: 'Available after a trusted device is connected', onTap: () => _showNotReady(context)),
+            _ActionTile(
+              icon: Icons.devices_rounded,
+              title: 'Manage connected PCs',
+              subtitle: 'View status, connect, control or revoke trusted devices',
+              onTap: () => _showDevicesHint(context),
+            ),
           ],
         ),
       );
 }
-
 class _DevicesPage extends StatelessWidget {
   const _DevicesPage();
 
@@ -288,7 +305,7 @@ class _ActivityPage extends StatelessWidget {
                 SizedBox(height: 12),
                 Text('No activity yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 SizedBox(height: 6),
-                Text('Actions and approvals will appear here after pairing is implemented.',
+                Text('Actions and approvals will appear here as you use connected features.',
                     textAlign: TextAlign.center, style: TextStyle(color: Colors.white54)),
               ],
             ),
@@ -312,7 +329,7 @@ class _SettingsPage extends StatelessWidget {
             SizedBox(height: 10),
             _SettingTile(icon: Icons.power_settings_new_rounded, title: 'KALI master switch', subtitle: 'Pause assistant connections'),
             SizedBox(height: 10),
-            _SettingTile(icon: Icons.info_outline_rounded, title: 'About KALI', subtitle: 'Native app foundation · v0.4 preview'),
+            _SettingTile(icon: Icons.info_outline_rounded, title: 'About KALI', subtitle: 'Native Android app · v0.4'),
           ],
         ),
       );
@@ -386,7 +403,7 @@ class _SettingTile extends StatelessWidget {
       );
 }
 
-void _showNotReady(BuildContext context) {
+void _showDevicesHint(BuildContext context) {\n  showDialog<void>(\n    context: context,\n    builder: (context) => AlertDialog(\n      backgroundColor: _surface,\n      title: const Text('Manage your computers'),\n      content: const Text('Open the Devices tab to view and manage paired computers.'),\n      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],\n    ),\n  );\n}\n\nvoid _showNotReady(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
