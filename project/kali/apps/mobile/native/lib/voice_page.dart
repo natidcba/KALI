@@ -100,6 +100,10 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         if (!mounted) return;
         setState(() {
           _transcript = result.recognizedWords;
+          _text.value = TextEditingValue(
+            text: result.recognizedWords,
+            selection: TextSelection.collapsed(offset: result.recognizedWords.length),
+          );
           if (result.finalResult) _status = 'Speech captured. You can edit it below.';
         });
       },
