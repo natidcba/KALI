@@ -44,3 +44,9 @@ Automated tests cover phone-only add/list/update/delete, input limits, explicit 
 - The control plane remains authoritative: when server chat history is disabled, its response contains no conversation ID and the phone clears the saved pointer. Incognito chats likewise do not retain a conversation.
 - Clearing server conversation history invalidates the conversation on the server; the local pointer is not a backup of that history.
 - This improves follow-up context across app restarts, but does not make KALI an always-on listener. Voice capture still requires the user to start push-to-talk.
+
+## Starting a fresh conversation
+
+- The Voice page includes a **New conversation** control, and KALI recognizes explicit requests such as "new chat" and "start a new conversation".
+- Starting fresh clears only the active conversation pointer on this phone. The previous server-side conversation is retained and is not deleted.
+- The next ordinary AI message creates a new server conversation when history is enabled. When history is disabled or the chat is incognito, no conversation is retained.
