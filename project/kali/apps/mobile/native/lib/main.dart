@@ -7,6 +7,7 @@ import 'assistant_settings_page.dart';
 import 'camera_scan_page.dart';
 import 'devices_page.dart';
 import 'pairing_page.dart';
+import 'reminders_page.dart';
 import 'voice_page.dart';
 
 void main() {
@@ -224,6 +225,10 @@ class _HomePage extends StatelessWidget {
     );
   }
 
+  Future<void> _openReminders(BuildContext context) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KaliRemindersPage()));
+  }
+
   Future<void> _openPairing(BuildContext context) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const KaliPairingPage()),
@@ -290,6 +295,13 @@ class _HomePage extends StatelessWidget {
               title: 'Scan with camera',
               subtitle: 'Read printed text privately on this device',
               onTap: () => _openCameraScan(context),
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: Icons.notifications_active_outlined,
+              title: 'Reminders & schedule',
+              subtitle: 'Create local reminders and manage your day',
+              onTap: () => _openReminders(context),
             ),
             const SizedBox(height: 18),
             const _SectionHeading('Quick actions'),
