@@ -4,7 +4,13 @@
 
 This Flutter project establishes the black-and-gold native navigation and the first screens for Home, Devices, Activity, and Settings.
 
-## Implemented source
+## Implemented
+
+- Signed REST API transport (`lib/protocol/api_client.dart`) matching the backend's `KALI1` request-signing format. The exact JSON bytes transmitted are the bytes hashed and signed; requests use timestamp, fresh nonce, device ID, and Ed25519 signature headers.
+- Public pairing-code redemption with Ed25519 proof-of-possession. The API response remains pending until the PC owner approves and the phone confirms; the client does not bypass that approval step.
+- HTTPS is enforced for non-loopback server addresses; plaintext is permitted only for local development.
+
+ source
 - Flutter app manifest and native UI shell.
 - Clear preview state so users are not led to believe a PC is connected.
 - Widget tests for the primary navigation.
