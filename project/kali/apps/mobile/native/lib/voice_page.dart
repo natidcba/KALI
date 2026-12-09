@@ -190,8 +190,26 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         await _deliverReply('Okay. I will remind you to ${reminderDraft.title} on $when at ${TimeOfDay.fromDateTime(reminderDraft.scheduledAt).format(context)}.');
         return;
       }
+      final lowerRequest = text.toLowerCase().trim();
       final cancelMatch = RegExp(
-        r'^(?:cancel|delete) (?:my )?reminder(?: to| for)? (.+)
+        r'^(?:cancel|delete) (?:my )?reminder(?: to| for)? (.+)$',
+        caseSensitive: false,
+      ).firstMatch(text.trim());
+      if (cancelMatch != null) {
+        final requestedTitle = cancelMatch.group(1)!.trim().toLowerCase();
+        final reminders = await KaliReminderService.instance.list();
+        final matches = reminders.where((item) =>
+            !item.completed && item.title.trim().toLowerCase() == requestedTitle).toList();
+        if (matches.length == 1) {
+          await KaliReminderService.instance.delete(matches.single.id);
+          await _deliverReply('Cancelled your reminder to ${matches.single.title}.');
+        } else if (matches.isEmpty) {
+          await _deliverReply('I could not find an upcoming reminder with that exact title.');
+        } else {
+          await _deliverReply('I found more than one matching reminder. Please choose the one to cancel in the Reminders page.');
+        }
+        return;
+      }
       if (lowerRequest == 'what are my reminders' || lowerRequest == 'my reminders' ||
           lowerRequest == 'what is my schedule' || lowerRequest == 'what is my schedule for today') {
         final reminders = await KaliReminderService.instance.list();
