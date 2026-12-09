@@ -18,6 +18,23 @@ void main() {
           '5647-5AA7-5463-474C-0285');
     });
 
+    test('matches the HTTP request Ed25519 signature vector', () async {
+      final signer = await KaliEd25519Signer.fromSeed(
+        kaliBase64UrlDecode(phoneSeed),
+      );
+      final message = kaliRequestSigningString(
+        method: 'POST',
+        target: '/api/v1/devices/ag_0123456789abcdef/commands?wait=10',
+        deviceId: 'ph_0123456789abcdef',
+        timestamp: 1700000000,
+        nonce: 'AAAAAAAAAAAAAAAAAAAAAA',
+        bodyBytes: utf8.encode('{"envelope":{}}'),
+      );
+      const expected =
+          'AgSwNMdIHMo5-sqwxImfdY7QFfrxP2quUqA_2J1bZ3p-XoM8PQFUfqo36hZjo540uml8mDz1eDER-TzgLkF3Bw';
+      expect(await signer.signText(message), expected);
+    });
+
     test('matches the pairing proof Ed25519 signature vector', () async {
       final signer = await KaliEd25519Signer.fromSeed(
         kaliBase64UrlDecode(phoneSeed),
