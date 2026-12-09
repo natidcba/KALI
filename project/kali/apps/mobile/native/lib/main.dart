@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'devices_page.dart';
@@ -24,10 +25,10 @@ class KaliApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.dark,
         pageTransitionsTheme: const PageTransitionsTheme(builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: _KaliCupertinoTransitionsBuilder(),
+          TargetPlatform.iOS: _KaliCupertinoTransitionsBuilder(),
           TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: _KaliCupertinoTransitionsBuilder(),
           TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
         }),
         scaffoldBackgroundColor: _background,
@@ -389,4 +390,24 @@ void _showNotReady(BuildContext context) {
       ],
     ),
   );
+}
+
+class _KaliCupertinoTransitionsBuilder extends PageTransitionsBuilder {
+  const _KaliCupertinoTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return CupertinoPageTransition(
+      primaryRouteAnimation: animation,
+      secondaryRouteAnimation: secondaryAnimation,
+      linearTransition: false,
+      child: child,
+    );
+  }
 }
