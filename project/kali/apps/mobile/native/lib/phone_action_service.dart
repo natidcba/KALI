@@ -5,11 +5,11 @@ import 'installed_apps_service.dart';
 
 class KaliPhoneActionService {
   static final _search = RegExp(
-    r'^(?:please\\s+)?(?:search|ask|look up|google)\\s+(.+?)\\s+(?:on|using|with)\\s+(google|chatgpt)(?:\\s+or\\s+(?:on\\s+)?(?:google|chatgpt))?$',
+    r'^(?:please\s+)?(?:search|ask|look up|google)\s+(.+?)\s+(?:on|using|with)\s+(google|chatgpt)(?:\s+or\s+(?:on\s+)?(?:google|chatgpt))?$',
     caseSensitive: false,
   );
   static final _directGoogle = RegExp(
-    r'^(?:please\\s+)?google\\s+(?:for\\s+)?(.+)$',
+    r'^(?:please\s+)?google\s+(?:for\s+)?(.+)$',
     caseSensitive: false,
   );
 
