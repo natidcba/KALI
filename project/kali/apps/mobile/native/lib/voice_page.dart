@@ -1,0 +1,256 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+const _voiceGold = Color(0xFFD6AE55);
+const _voiceBg = Color(0xFF090A0D);
+const _voiceSurface = Color(0xFF15171C);
+
+class KaliVoicePage extends StatefulWidget {
+  const KaliVoicePage({super.key});
+
+  @override
+  State<KaliVoicePage> createState() => _KaliVoicePageState();
+}
+
+class _KaliVoicePageState extends State<KaliVoicePage> {
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  final TextEditingController _text = TextEditingController();
+  bool _available = false;
+  bool _listening = false;
+  bool _speaking = false;
+  String _status = 'Voice is off until you start it.';
+  String _transcript = '';
+  List<Map> _voices = [];
+  String? _selectedVoice;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final available = await _speech.initialize(
+        onStatus: (status) {
+          if (!mounted) return;
+          setState(() {
+            _listening = _speech.isListening;
+            _status = _listening ? 'Listening…' : status == 'done' ? 'Ready when you are.' : status;
+          });
+        },
+        onError: (error) {
+          if (!mounted) return;
+          setState(() {
+            _listening = false;
+            _status = 'Speech recognition: ${error.errorMsg}';
+          });
+        },
+      );
+      await _tts.setLanguage('en-US');
+      await _tts.setSpeechRate(0.46);
+      await _tts.setPitch(1.08);
+      await _tts.setVolume(1.0);
+      final voices = await _tts.getVoices;
+      if (!mounted) return;
+      final availableVoices = (voices as List)
+          .whereType<Map>()
+          .where((v) => (v['locale']?.toString() ?? '').toLowerCase().startsWith('en'))
+          .toList();
+      final feminine = availableVoices.where((v) {
+        final name = (v['name']?.toString() ?? '').toLowerCase();
+        return name.contains('female') || name.contains('woman') ||
+            name.contains('zira') || name.contains('samantha') ||
+            name.contains('jenny') || name.contains('aria') ||
+            name.contains('sara') || name.contains('hazel');
+      }).toList();
+      setState(() {
+        _available = available;
+        _voices = availableVoices;
+        if (feminine.isNotEmpty) {
+          _selectedVoice = feminine.first['name']?.toString();
+          _tts.setVoice(Map<String, String>.from(feminine.first.map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          )));
+        }
+        _status = available
+            ? 'Ready. Tap the microphone and speak.'
+            : 'Speech recognition is unavailable on this device.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Voice setup failed: $error');
+    }
+  }
+
+  Future<void> _startListening() async {
+    if (!_available || _speaking) return;
+    await _tts.stop();
+    setState(() {
+      _transcript = '';
+      _status = 'Listening…';
+      _listening = true;
+    });
+    await _speech.listen(
+      onResult: (result) {
+        if (!mounted) return;
+        setState(() {
+          _transcript = result.recognizedWords;
+          if (result.finalResult) _status = 'Speech captured. You can edit it below.';
+        });
+      },
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 4),
+      partialResults: true,
+    );
+  }
+
+  Future<void> _stopListening() async {
+    await _speech.stop();
+    if (mounted) setState(() {
+      _listening = false;
+      _status = _transcript.isEmpty ? 'No speech was captured.' : 'Speech captured. You can edit it below.';
+    });
+  }
+
+  Future<void> _speakTest() async {
+    final words = _text.text.trim().isEmpty ? _transcript.trim() : _text.text.trim();
+    if (words.isEmpty) {
+      setState(() => _status = 'Speak or type something first.');
+      return;
+    }
+    await _speech.stop();
+    setState(() {
+      _listening = false;
+      _speaking = true;
+      _status = 'KALI is speaking…';
+    });
+    try {
+      await _tts.speak(words);
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Speech output failed: $error');
+    } finally {
+      if (mounted) setState(() {
+        _speaking = false;
+        _status = 'Voice output finished.';
+      });
+    }
+  }
+
+  Future<void> _stopSpeaking() async {
+    await _tts.stop();
+    if (mounted) setState(() {
+      _speaking = false;
+      _status = 'Speech stopped.';
+    });
+  }
+
+  @override
+  void dispose() {
+    _speech.cancel();
+    _tts.stop();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _voiceBg,
+      appBar: AppBar(title: const Text('KALI VOICE'), backgroundColor: _voiceBg),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: _voiceSurface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: _voiceGold.withValues(alpha: 0.25)),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    _listening ? Icons.graphic_eq_rounded : _speaking ? Icons.volume_up_rounded : Icons.mic_none_rounded,
+                    color: _voiceGold, size: 54,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(_status, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, height: 1.4)),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 82, height: 82,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        backgroundColor: _voiceGold,
+                        foregroundColor: Colors.black,
+                      ),
+                      onPressed: !_available ? null : _listening ? _stopListening : _startListening,
+                      child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 34),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(_listening ? 'Tap to stop listening' : 'Push to talk',
+                    style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('What KALI heard', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _text,
+              minLines: 2,
+              maxLines: 5,
+              decoration: InputDecoration(
+                hintText: _transcript.isEmpty ? 'Your recognized words will appear here…' : _transcript,
+                filled: true, fillColor: _voiceSurface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _speaking ? _stopSpeaking : _speakTest,
+              icon: Icon(_speaking ? Icons.stop_rounded : Icons.volume_up_rounded),
+              label: Text(_speaking ? 'Stop speaking' : 'Test KALI voice'),
+            ),
+            const SizedBox(height: 16),
+            if (_voices.isNotEmpty) ...[
+              const Text('English voice', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedVoice,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  filled: true, fillColor: _voiceSurface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+                hint: const Text('Use device default voice'),
+                items: _voices.map((voice) {
+                  final name = voice['name']?.toString() ?? 'System voice';
+                  return DropdownMenuItem(value: name, child: Text(name, overflow: TextOverflow.ellipsis));
+                }).toList(),
+                onChanged: (name) async {
+                  if (name == null) return;
+                  final voice = _voices.firstWhere((v) => v['name']?.toString() == name);
+                  await _tts.setVoice(Map<String, String>.from(voice.map(
+                    (key, value) => MapEntry(key.toString(), value.toString()),
+                  )));
+                  if (mounted) setState(() => _selectedVoice = name);
+                },
+              ),
+            ],
+            const SizedBox(height: 18),
+            const Text(
+              'This first voice test uses your phone’s speech-recognition and text-to-speech services. It can capture speech and speak text, but the AI conversation service is not connected yet.',
+              style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
