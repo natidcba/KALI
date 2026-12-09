@@ -133,3 +133,11 @@ No APK and no Windows `.exe` exist. Run everything with `python scripts/run_test
 - Added tests for restoring the same conversation, profile isolation, clearing, and malformed IDs.
 - Wired both normal chat and explicit remote memory chat/recall to update the saved pointer.
 - Verification pending: this environment has no Flutter/Dart SDK. The GitHub Actions run for commit `54b2e8a` failed across all four matrix jobs within seconds, with no steps or logs exposed. This feature has been committed but is not yet compiled or tested on the Galaxy A31.
+
+## 2026-12-10 — start a fresh conversation
+
+- Added explicit "new chat" / "start a new conversation" command recognition with tests that avoid matching ordinary discussion.
+- Added a visible **New conversation** control to the Voice page.
+- Starting fresh clears only the active conversation pointer on the phone; it does not delete the previous server-side conversation.
+- The next normal AI message starts a new server conversation when server history is enabled.
+- Verification pending: no Flutter/Dart SDK is available in this environment. GitHub Actions has been failing before exposing step logs, so these changes are committed but not yet compiled or tested on-device.
