@@ -50,6 +50,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         },
       );
       await _tts.setLanguage('en-US');
+      await _tts.awaitSpeakCompletion(true);
       await _tts.setSpeechRate(0.46);
       await _tts.setPitch(1.08);
       await _tts.setVolume(1.0);
