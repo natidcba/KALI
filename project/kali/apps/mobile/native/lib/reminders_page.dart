@@ -26,7 +26,7 @@ class _KaliRemindersPageState extends State<KaliRemindersPage> {
       actions: [TextButton(onPressed: () => Navigator.pop(dc,false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dc,true), child: const Text('Save'))],
     )));
     if (ok != true) { title.dispose(); return; }
-    try { await _service.add(title.text,when); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reminder saved.'))); _refresh(); }
+    try { await _service.add(title.text,when); if (mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reminder saved.'))); _refresh(); } }
     catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
     finally { title.dispose(); }
   }
