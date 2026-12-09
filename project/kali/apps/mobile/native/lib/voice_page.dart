@@ -190,7 +190,21 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         await _deliverReply('I saved that to your private KALI memory on this phone. You can review or delete it in KALI memory.');
         return;
       }
-      final lowerMemoryRequest = text.toLowerCase().trim().replaceAll(RegExp(r'[?!.]+      if (reminderDraft != null) {
+      final lowerMemoryRequest = text.toLowerCase().trim().replaceAll(RegExp(r'[?!.]+$'), '');
+      if (lowerMemoryRequest == 'what do you remember' ||
+          lowerMemoryRequest == 'show my memories' ||
+          lowerMemoryRequest == 'what have you remembered') {
+        final memories = await KaliMemoryService.instance.list();
+        final answer = memories.isEmpty
+            ? 'I do not have any saved memories yet.'
+            : 'Your saved memories are: ' + memories.take(8).map((item) => item.content).join('; ');
+        await _deliverReply(answer);
+        return;
+      }
+
+      // Local reminder creation is available even when no PC is paired.
+      final reminderDraft = KaliReminderCommandParser.parse(text);
+      if (reminderDraft != null) {
         await KaliReminderService.instance.add(reminderDraft.title, reminderDraft.scheduledAt);
         final when = MaterialLocalizations.of(context).formatFullDate(reminderDraft.scheduledAt);
         await _deliverReply('Okay. I will remind you to ${reminderDraft.title} on $when at ${TimeOfDay.fromDateTime(reminderDraft.scheduledAt).format(context)}.');
