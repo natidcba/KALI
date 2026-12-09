@@ -8,6 +8,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'assistant_preferences.dart';
 import 'conversation_session_store.dart';
+import 'conversation_command.dart';
 import 'memory_service.dart';
 import 'phone_action_service.dart';
 import 'protocol/api_client.dart';
@@ -187,6 +188,16 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
       // While push-to-talk is active, the configured wake phrase gets its configured greeting.
       if (_matchesWakePhrase(text)) {
         await _deliverReply(_wakeGreeting);
+        return;
+      }
+
+      if (KaliConversationCommand.isStartNew(text)) {
+        _conversationId = null;
+        await KaliConversationSessionStore.clear();
+        await _deliverReply(
+          'Started a fresh conversation. Your previous saved conversations are not deleted.',
+          status: 'New conversation ready.',
+        );
         return;
       }
 
