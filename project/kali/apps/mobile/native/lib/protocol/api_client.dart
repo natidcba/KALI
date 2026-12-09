@@ -141,6 +141,14 @@ class KaliApiClient {
           ? '/api/v1/conversations'
           : '/api/v1/conversations/${_safeId(conversationId)}');
 
+  Future<KaliApiResult> renameConversation(
+    String conversationId, String title,
+  ) => request(
+    'PATCH',
+    '/api/v1/conversations/${_safeId(conversationId)}',
+    body: {'title': title.trim()},
+  );
+
   Future<KaliApiResult> memories() => request('GET', '/api/v1/memory');
 
   Future<KaliApiResult> addMemory(String text) =>
