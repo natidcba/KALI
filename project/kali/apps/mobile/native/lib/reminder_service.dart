@@ -47,5 +47,10 @@ class KaliReminderService {
     items[i] = items[i].copyWith(completed: true); await _plugin.cancel(id); await _save(items);
   }
   Future<void> delete(int id) async { await initialize(); final items = await list(); items.removeWhere((e) => e.id == id); await _plugin.cancel(id); await _save(items); }
-  Future<void> _save(List<KaliReminder> items) async {\n    await (await SharedPreferences.getInstance()).setString(_key, jsonEncode(items.map((e) => e.toJson()).toList()));\n  }
+  Future<void> _save(List<KaliReminder> items) async {
+    await (await SharedPreferences.getInstance()).setString(
+      _key,
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+  }
 }
