@@ -28,7 +28,7 @@ jobs:
         run: flutter pub get
       - name: Generate Android platform project
         run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
-      - name: Declare microphone permission for push-to-talk
+      - name: Declare microphone, camera and notification permissions
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -37,11 +37,13 @@ jobs:
           permissions = [
               '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
           ]
           for permission in permissions:
               if permission.split('"')[1] not in content:
                   content = content.replace('<application', permission + '\n    <application', 1)
-          manifest.write_text(content)
+          receivers = '''\n              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n                  <intent-filter>\n                      <action android:name="android.intent.action.BOOT_COMPLETED" />\n                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n                  </intent-filter>\n              </receiver>\n          '''\n          if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' not in content:\n              content = content.replace('</application>', receivers + '\\n</application>')\n          manifest.write_text(content)
           PY
       - name: Build debug APK
         run: flutter build apk --debug
