@@ -415,21 +415,7 @@ void _showDevicesHint(BuildContext context) {
   );
 }
 
-void _showNotReady(BuildContext context) {
-  showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: _surface,
-      title: const Text('Not connected yet'),
-      content: const Text(
-        'This screen is currently a UI foundation. Secure pairing, voice capture, and device commands are not enabled in this preview.',
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Understood')),
-      ],
-    ),
-  );
-}
+
 
 class _KaliCupertinoTransitionsBuilder extends PageTransitionsBuilder {
   const _KaliCupertinoTransitionsBuilder();
