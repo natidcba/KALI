@@ -135,6 +135,7 @@ class _KaliConversationHistoryPageState
       final result = await widget.api.deleteConversation(id);
       result.throwIfError();
       if (!mounted) return;
+      final deletedActive = id == widget.activeConversationId;
       setState(() {
         _conversations.removeWhere((item) => item['id'] == id);
         if (_selected?['id'] == id) {
@@ -143,6 +144,9 @@ class _KaliConversationHistoryPageState
         }
         _working = false;
       });
+      if (deletedActive && mounted) {
+        Navigator.of(context).pop('');
+      }
     } catch (_) {
       if (mounted) setState(() {
         _working = false;
@@ -169,6 +173,9 @@ class _KaliConversationHistoryPageState
         _selected = null;
         _working = false;
       });
+      if (widget.activeConversationId != null && mounted) {
+        Navigator.of(context).pop('');
+      }
     } catch (_) {
       if (mounted) setState(() {
         _working = false;
