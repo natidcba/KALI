@@ -201,6 +201,7 @@ class _KaliVoicePageState extends State<KaliVoicePage> {
         await _deliverReply(summary);
         return;
       }
+      final phoneReply = await _phoneActions.execute(text);
       if (phoneReply != null) {
         await _deliverReply(phoneReply);
         return;
