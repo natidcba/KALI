@@ -267,6 +267,59 @@ void main() {
     client.close();
   });
 
+  test('conversation history uses signed owner-scoped API routes', () async {
+    final signer = await testSigner();
+    final requests = <http.Request>[];
+    final client = KaliApiClient(
+      baseUrl: 'https://kali.example.test',
+      signer: signer,
+      deviceId: 'ph_0123456789abcdef',
+      clock: () => 1700000000,
+      nonceFactory: () => 'AAAAAAAAAAAAAAAAAAAAAA',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/conversations' &&
+            request.method == 'GET') {
+          return http.Response('{"conversations":[]}', 200);
+        }
+        if (request.url.path.endsWith('/messages')) {
+          return http.Response('{"messages":[]}', 200);
+        }
+        return http.Response('{"deleted":1,"conversation_id":"cv_0123456789abcdef"}', 200);
+      }),
+    );
+
+    await client.createConversation(title: 'Study notes');
+    final listed = await client.conversations();
+    final messages = await client.conversationMessages(
+      'cv_0123456789abcdef', limit: 40,
+    );
+    await client.deleteConversation('cv_0123456789abcdef');
+    await client.deleteConversation();
+
+    expect(listed.body['conversations'], isEmpty);
+    expect(messages.body['messages'], isEmpty);
+    expect(requests.map((r) => '${r.method} ${r.url.path}').toList(), [
+      'POST /api/v1/conversations',
+      'GET /api/v1/conversations',
+      'GET /api/v1/conversations/cv_0123456789abcdef/messages',
+      'DELETE /api/v1/conversations/cv_0123456789abcdef',
+      'DELETE /api/v1/conversations',
+    ]);
+    expect(requests[0].body, '{"title":"Study notes"}');
+    expect(requests[2].url.queryParameters['limit'], '40');
+    expect(requests.every((r) => r.headers.containsKey('X-Kali-Signature')), isTrue);
+    expect(
+      () => client.conversationMessages('../invalid'),
+      throwsArgumentError,
+    );
+    expect(
+      () => client.conversationMessages('cv_0123456789abcdef', limit: 501),
+      throwsArgumentError,
+    );
+    client.close();
+  });
+
   test('memory and privacy settings use the signed personal API routes', () async {
     final signer = await testSigner();
     final requests = <http.Request>[];
