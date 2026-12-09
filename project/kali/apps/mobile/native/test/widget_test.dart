@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your devices'), findsOneWidget);
-    expect(find.text('No paired devices loaded'), findsOneWidget);
+    expect(find.text('No phone connection set up'), findsOneWidget);
     await tester.tap(find.text('Pair a computer'));
     await tester.pumpAndSettle();
     expect(find.text('Secure device pairing'), findsOneWidget);
