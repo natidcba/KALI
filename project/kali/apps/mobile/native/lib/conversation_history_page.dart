@@ -122,6 +122,70 @@ class _KaliConversationHistoryPageState
         false;
   }
 
+  Future<void> _renameConversation(Map<String, dynamic> conversation) async {
+    final id = conversation['id']?.toString();
+    if (id == null || id.isEmpty || _working) return;
+    final controller = TextEditingController(
+      text: conversation['title']?.toString() ?? 'Conversation',
+    );
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _historySurface,
+        title: const Text('Rename conversation'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 80,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'Conversation title',
+            counterStyle: TextStyle(color: Colors.white54),
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _historyGold,
+              foregroundColor: Colors.black,
+            ),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final cleanTitle = title?.trim() ?? '';
+    if (cleanTitle.isEmpty || cleanTitle.length > 80 || !mounted) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.api.renameConversation(id, cleanTitle);
+      result.throwIfError();
+      if (!mounted) return;
+      setState(() {
+        for (final item in _conversations) {
+          if (item['id'] == id) item['title'] = cleanTitle;
+        }
+        if (_selected?['id'] == id) _selected!['title'] = cleanTitle;
+        _working = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        _working = false;
+        _error = 'Could not rename that conversation.';
+      });
+    }
+  }
+
   Future<void> _deleteConversation(Map<String, dynamic> conversation) async {
     final id = conversation['id']?.toString();
     if (id == null || id.isEmpty || _working) return;
@@ -223,12 +287,18 @@ class _KaliConversationHistoryPageState
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
         actions: [
-          if (selected != null)
+          if (selected != null) ...[
+            IconButton(
+              tooltip: 'Rename conversation',
+              onPressed: _working ? null : () => _renameConversation(selected),
+              icon: const Icon(Icons.edit_outlined),
+            ),
             IconButton(
               tooltip: 'Delete conversation',
               onPressed: _working ? null : () => _deleteConversation(selected),
               icon: const Icon(Icons.delete_outline_rounded),
-            )
+            ),
+          ]
           else ...[
             IconButton(
               tooltip: 'Refresh history',
@@ -298,10 +368,20 @@ class _KaliConversationHistoryPageState
                                       '${item['message_count'] ?? 0} messages · ${_formatDate(item['updated_at'])}',
                                       style: const TextStyle(color: Colors.white54, fontSize: 12),
                                     ),
-                                    trailing: IconButton(
-                                      tooltip: 'Delete conversation',
-                                      onPressed: _working ? null : () => _deleteConversation(item),
-                                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Rename conversation',
+                                          onPressed: _working ? null : () => _renameConversation(item),
+                                          icon: const Icon(Icons.edit_outlined, color: Colors.white54),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Delete conversation',
+                                          onPressed: _working ? null : () => _deleteConversation(item),
+                                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 );
