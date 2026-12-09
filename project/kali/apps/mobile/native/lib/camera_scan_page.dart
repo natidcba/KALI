@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 import 'package:image_picker/image_picker.dart';
 
 const _scanGold = Color(0xFFD6AE55);
@@ -22,8 +23,12 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
   final ImagePicker _picker = ImagePicker();
   final TextRecognizer _recognizer =
       TextRecognizer(script: TextRecognitionScript.latin);
+  final ImageLabeler _imageLabeler = ImageLabeler(
+    options: ImageLabelerOptions(confidenceThreshold: 0.55),
+  );
   File? _image;
   String _recognizedText = '';
+  List<ImageLabel> _labels = [];
   String _status = 'Capture a page, sign, label or document to read its text.';
   bool _busy = false;
 
@@ -33,6 +38,7 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
       _busy = true;
       _status = 'Opening camera…';
       _recognizedText = '';
+      _labels = [];
     });
     try {
       final photo = await _picker.pickImage(
@@ -52,15 +58,21 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
           _status = 'Reading text on this device…';
         });
       }
-      final result = await _recognizer.processImage(
-        InputImage.fromFilePath(photo.path),
-      );
+      final inputImage = InputImage.fromFilePath(photo.path);
+      final result = await _recognizer.processImage(inputImage);
+      List<ImageLabel> labels = [];
+      try {
+        labels = await _imageLabeler.processImage(inputImage);
+      } catch (_) {
+        // OCR remains useful even if the image-labeling model is unavailable.
+      }
       if (!mounted) return;
       setState(() {
         _recognizedText = result.text.trim();
-        _status = _recognizedText.isEmpty
-            ? 'No readable text found. Try better lighting and hold the camera steady.'
-            : 'Text scanned on this device. Nothing was uploaded.';
+        _labels = labels;
+        _status = _recognizedText.isEmpty && _labels.isEmpty
+            ? 'No text or recognizable objects found. Try better lighting and hold the camera steady.'
+            : 'Image analyzed on this device. Nothing was uploaded.';
       });
     } catch (error) {
       if (mounted) {
@@ -85,6 +97,7 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
   @override
   void dispose() {
     _recognizer.close();
+    _imageLabeler.close();
     super.dispose();
   }
 
@@ -119,7 +132,7 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'KALI can extract printed text from a camera image using on-device recognition. This first vision tool reads text; it does not identify objects yet.',
+                    'KALI can read printed text and recognize common image categories on this device. Results are suggestions, not guaranteed identifications.',
                     style: TextStyle(color: Colors.white70, height: 1.5),
                   ),
                 ],
@@ -154,6 +167,41 @@ class _KaliCameraScanPageState extends State<KaliCameraScanPage> {
             const SizedBox(height: 12),
             Text(_status,
                 style: const TextStyle(color: Colors.white70, height: 1.45)),
+            if (_labels.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: _scanSurface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('What KALI recognizes',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 10),
+                    for (final label in _labels.take(6))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(label.label)),
+                            Text('${(label.confidence * 100).round()}%',
+                                style: const TextStyle(color: _scanGold, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'These are model predictions, not guaranteed identifications. This mode labels the overall image and does not draw boxes around individual objects.',
+                      style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (_recognizedText.isNotEmpty) ...[
               const SizedBox(height: 18),
               Container(
