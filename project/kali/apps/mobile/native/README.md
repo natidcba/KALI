@@ -1,6 +1,6 @@
 # KALI Native Android — v0.4 foundation
 
-**Status: native pairing flow and signed API transport are implemented. The Android app is not yet built or device-tested.**
+**Status: Flutter tests and the first Android debug APK build passed in CI. Live paired-PC management is implemented in source; Galaxy A31 installation and end-to-end pairing are still pending.**
 
 ## Implemented
 
@@ -17,15 +17,15 @@
 ## Security limitations
 
 - The Ed25519 seed is encrypted at rest by the secure-storage plugin, but it is present in app memory while signing. This is **not** a non-exportable hardware-backed Ed25519 Android Keystore key.
-- Pairing UI currently asks for a server origin and one-time code. The server address is not persisted.
+- Pairing UI asks for a server origin and one-time code. The server origin and phone device ID are persisted in Android secure storage so the device list can reconnect after the app restarts.
 - The phone starts with no requested PC permissions. Permission selection and owner-granted scope display must be implemented before enabling file browsing or commands.
-- Connected-PC listing, session lifecycle UI, and revocation UI are not yet integrated.
+- The Devices screen now loads active paired PCs from the signed API, displays server-reported online/session state and granted scopes, and provides connect, disconnect, and pairing-revocation controls with confirmation.
 - No response-signature verification layer is currently integrated.
 - No automatic polling; the user refreshes pairing status manually.
 
 ## Not implemented yet
 
-- Android platform project scaffolding, APK build, and Galaxy A31 end-to-end tests.
+- Galaxy A31 installation and end-to-end tests (the debug APK workflow now generates Android scaffolding and builds an artifact).
 - QR scanning, PC discovery, background notifications, microphone capture, push-to-talk, or wake-word service.
 - File browsing, device commands, and Android permission flows.
 - Production certificate provisioning and server identity pinning.
@@ -42,4 +42,4 @@ flutter create --platforms=android .
 flutter build apk --debug
 ```
 
-The Android platform directory is not yet generated in this repository. The APK command must wait until platform scaffolding is committed. A successful debug build is only a development artifact; real-device pairing and end-to-end security tests are required before calling KALI usable.
+The CI workflow generates Android scaffolding during the build and publishes a debug APK artifact. A successful debug build is only a development artifact; real-device pairing and end-to-end security tests are required before calling KALI usable.
