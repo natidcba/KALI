@@ -1,19 +1,22 @@
 import 'package:url_launcher/url_launcher.dart';
 
 class KaliPhoneActionService {
-  static final _openApp = RegExp(r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube)$', caseSensitive: false);
-  static final _googleSearch = RegExp(
-    r'^(?:please\s+)?(?:search|look up|google)\s+(?:for\s+)?(.+?)\s+(?:on|using|with)\s+google$',
+  static final _openApp = RegExp(
+    r'^(?:please\s+)?(?:open|launch|start)\s+(spotify|youtube music|youtube)(?:\s+(?:on|in)\s+my\s+phone)?$',
     caseSensitive: false,
   );
-    r'^(?:please\s+)?(?:search|ask|look up)\s+(.+?)\s+(?:on|using|with)\s+chatgpt$',
-    r'^(?:please\\s+)?(?:search|ask|look up)\\s+(.+?)\\s+(?:on|using|with)\\s+chatgpt$',
+  static final _search = RegExp(
+    r'^(?:please\s+)?(?:search|ask|look up|google)\s+(.+?)\s+(?:on|using|with)\s+(google|chatgpt)(?:\s+or\s+(?:on\s+)?(?:google|chatgpt))?$',
+    caseSensitive: false,
+  );
+  static final _directGoogle = RegExp(
+    r'^(?:please\s+)?google\s+(?:for\s+)?(.+)$',
     caseSensitive: false,
   );
 
   static bool recognizes(String text) {
     final value = text.trim();
-    return _openApp.hasMatch(value) || _googleSearch.hasMatch(value) || _chatGptSearch.hasMatch(value);
+    return _openApp.hasMatch(value) || _search.hasMatch(value) || _directGoogle.hasMatch(value);
   }
 
   Future<String?> execute(String text) async {
@@ -31,20 +34,19 @@ class KaliPhoneActionService {
       return 'I could not open $label. Check that it is installed or available on your phone.';
     }
 
-    final google = _googleSearch.firstMatch(value);
-    if (google != null) {
-      final query = google.group(1)!.trim();
-      final uri = Uri.https('www.google.com', '/search', {'q': query});
+    final search = _search.firstMatch(value);
+    final directGoogle = _directGoogle.firstMatch(value);
+    if (search != null || directGoogle != null) {
+      final query = (search?.group(1) ?? directGoogle?.group(1) ?? '').trim();
+      final provider = (search?.group(2) ?? 'google').toLowerCase();
+      final uri = provider == 'chatgpt'
+          ? Uri.https('chatgpt.com', '/', {'q': query})
+          : Uri.https('www.google.com', '/search', {'q': query});
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      return opened ? 'Searching Google for $query.' : 'I could not open Google search.';
-    }
-
-    final chatGpt = _chatGptSearch.firstMatch(value);
-    if (chatGpt != null) {
-      final query = chatGpt.group(1)!.trim();
-      final uri = Uri.https('chatgpt.com', '/', {'q': query});
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      return opened ? 'Opening ChatGPT with your question: $query.' : 'I could not open ChatGPT.';
+      if (!opened) return 'I could not open the $provider search.';
+      return provider == 'chatgpt'
+          ? 'Opening ChatGPT with your question: $query.'
+          : 'Searching Google for $query.';
     }
     return null;
   }
