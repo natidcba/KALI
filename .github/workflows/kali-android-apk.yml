@@ -27,7 +27,7 @@ jobs:
       - name: Resolve Flutter packages
         run: flutter pub get
       - name: Generate Android platform project
-        run: flutter create --platforms=android --org com.negusdigital.kali --project-name kali_mobile .
+        run: flutter create --platforms=android --org com.negusdigital --project-name kali .
       - name: Install KALI native Android app catalog
         run: |
           mkdir -p android/app/src/main/kotlin/com/negusdigital/kali
