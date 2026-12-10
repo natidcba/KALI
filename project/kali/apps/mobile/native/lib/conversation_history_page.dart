@@ -205,7 +205,7 @@ class _KaliConversationHistoryPageState
         final text = message['text']?.toString() ?? '';
         return '$role: $text';
       }),
-    ].join('\\n\\n');
+    ].join('\n\n');
     try {
       await Clipboard.setData(ClipboardData(text: transcript));
       if (!mounted) return;
