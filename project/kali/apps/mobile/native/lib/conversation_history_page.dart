@@ -190,20 +190,40 @@ class _KaliConversationHistoryPageState
   Future<void> _copyConversation(Map<String, dynamic> conversation) async {
     if (_messages.isEmpty) return;
     final title = conversation['title']?.toString() ?? 'KALI conversation';
+    final totalMessages = int.tryParse(
+          conversation['message_count']?.toString() ?? '',
+        ) ??
+        _messages.length;
+    final isPartial = totalMessages > _messages.length;
     final transcript = <String>[
       title,
+      if (isPartial)
+        'Export note: showing the most recent ${_messages.length} of $totalMessages messages.',
       '',
       ..._messages.map((message) {
         final role = message['role'] == 'user' ? 'You' : 'KALI';
         final text = message['text']?.toString() ?? '';
         return '$role: $text';
       }),
-    ].join('\n\n');
-    await Clipboard.setData(ClipboardData(text: transcript));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Conversation copied to clipboard.')),
-    );
+    ].join('\\n\\n');
+    try {
+      await Clipboard.setData(ClipboardData(text: transcript));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isPartial
+                ? 'Recent messages copied. Older messages are not included.'
+                : 'Conversation copied to clipboard.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not copy the conversation.')),
+      );
+    }
   }
 
   Future<void> _deleteConversation(Map<String, dynamic> conversation) async {
