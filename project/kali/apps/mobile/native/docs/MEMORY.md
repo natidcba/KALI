@@ -53,6 +53,7 @@ Automated tests cover phone-only add/list/update/delete, input limits, explicit 
 - If the active conversation is deleted, KALI clears its local active-session pointer so the next chat does not try to continue a deleted server record.
 - Continuing a saved conversation updates the phone's active conversation pointer; the message content remains on the server.
 - Conversation titles can be renamed from the history list or an open conversation. The server validates and stores the title for this phone only.
+- An open conversation can be copied to the device clipboard on request. The server currently returns at most 500 messages per read; if a conversation is longer, the copied text and confirmation explicitly identify the export as partial. Clipboard failures are shown in the UI.
 - If server history is disabled, conversations may not be retained or appear in this screen.
 
 ## Starting a fresh conversation
