@@ -16,8 +16,11 @@ class _KaliAssistantSettingsPageState extends State<KaliAssistantSettingsPage> {
   final _name = TextEditingController(text: KaliAssistantPreferences.defaultName);
   final _wake = TextEditingController(text: KaliAssistantPreferences.defaultWakePhrase);
   final _greeting = TextEditingController(text: KaliAssistantPreferences.defaultGreeting);
+  final _groqKey = TextEditingController();
   bool _loading = true;
   bool _saving = false;
+  bool _keySaved = false;
+  bool _showKey = false;
 
   @override
   void initState() {
@@ -30,18 +33,20 @@ class _KaliAssistantSettingsPageState extends State<KaliAssistantSettingsPage> {
       KaliAssistantPreferences.name(),
       KaliAssistantPreferences.wakePhrase(),
       KaliAssistantPreferences.greeting(),
+      KaliAssistantPreferences.hasGroqApiKey(),
     ]);
     if (!mounted) return;
-    _name.text = values[0];
-    _wake.text = values[1];
-    _greeting.text = values[2];
+    _name.text = values[0] as String;
+    _wake.text = values[1] as String;
+    _greeting.text = values[2] as String;
+    _keySaved = values[3] as bool;
     setState(() => _loading = false);
   }
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty || _wake.text.trim().isEmpty || _greeting.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all three fields.')),
+        const SnackBar(content: Text('Please fill in all three identity fields.')),
       );
       return;
     }
@@ -58,18 +63,52 @@ class _KaliAssistantSettingsPageState extends State<KaliAssistantSettingsPage> {
     );
   }
 
+  Future<void> _saveGroqKey() async {
+    final key = _groqKey.text.trim();
+    if (key.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Paste your Groq API key first.')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    await KaliAssistantPreferences.saveGroqApiKey(key);
+    _groqKey.clear();
+    if (!mounted) return;
+    setState(() {
+      _keySaved = true;
+      _saving = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Groq API key stored securely on this phone.')),
+    );
+  }
+
+  Future<void> _removeGroqKey() async {
+    await KaliAssistantPreferences.saveGroqApiKey('');
+    if (!mounted) return;
+    setState(() {
+      _keySaved = false;
+      _groqKey.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Groq API key removed from this phone.')),
+    );
+  }
+
   @override
   void dispose() {
     _name.dispose();
     _wake.dispose();
     _greeting.dispose();
+    _groqKey.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFF090A0D),
-        appBar: AppBar(title: const Text('Assistant identity')),
+        appBar: AppBar(title: const Text('Assistant settings')),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
@@ -87,7 +126,56 @@ class _KaliAssistantSettingsPageState extends State<KaliAssistantSettingsPage> {
                   _field('Wake phrase', _wake, 'Hey KALI'),
                   const SizedBox(height: 16),
                   _field('Wake response', _greeting, 'Hey Nati'),
+                  const SizedBox(height: 22),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.save_rounded),
+                    label: Text(_saving ? 'Saving…' : 'Save preferences'),
+                  ),
+                  const SizedBox(height: 28),
+                  const Divider(color: Colors.white12),
                   const SizedBox(height: 18),
+                  const Text('AI provider · Groq', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Text(
+                    _keySaved ? 'A Groq API key is saved securely on this phone.' : 'Add your Groq API key to prepare on-device AI configuration.',
+                    style: const TextStyle(color: Colors.white60, height: 1.45),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _groqKey,
+                    obscureText: !_showKey,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: InputDecoration(
+                      labelText: 'Groq API key',
+                      hintText: _keySaved ? 'Saved key · paste a new one to replace' : 'Paste key here',
+                      filled: true,
+                      fillColor: _surface,
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => _showKey = !_showKey),
+                        icon: Icon(_showKey ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _saveGroqKey,
+                    icon: const Icon(Icons.lock_outline_rounded),
+                    label: Text(_saving ? 'Saving…' : 'Securely save API key'),
+                  ),
+                  if (_keySaved) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _removeGroqKey,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Remove saved API key'),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -96,17 +184,9 @@ class _KaliAssistantSettingsPageState extends State<KaliAssistantSettingsPage> {
                       border: Border.all(color: _gold.withValues(alpha: 0.22)),
                     ),
                     child: const Text(
-                      'These preferences are saved now. Background wake-word listening is a separate feature and is not active yet; push-to-talk remains the working voice mode.',
+                      'The key is stored with Android secure storage and is not shown again. This saves the credential locally; the Groq chat connection still needs to be wired and tested. For strongest protection, a future server-side setup is recommended.',
                       style: TextStyle(color: Colors.white60, height: 1.45, fontSize: 12),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  FilledButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: _saving
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.save_rounded),
-                    label: Text(_saving ? 'Saving…' : 'Save preferences'),
                   ),
                 ],
               ),
