@@ -470,7 +470,15 @@ def build_server(data_dir: str, clock=time.time, db_path: str | None = None, web
     db = Database(db_path or os.path.join(data_dir, "control_plane.db"))
     db.migrate()
     core = ControlPlane(db, pepper, token, clock)
-    if os.environ.get("KALI_AI_PROVIDER", "none").lower() == "ollama":
+    provider_name = os.environ.get("KALI_AI_PROVIDER", "none").lower()
+    if provider_name == "ollama":
         from .ai import Assistant, OllamaProvider
         core.assistant = Assistant(OllamaProvider(os.environ.get("KALI_OLLAMA_ENDPOINT", "http://127.0.0.1:11434"), os.environ.get("KALI_OLLAMA_MODEL", "llama3.2:3b")))
+    elif provider_name == "groq":
+        from .ai import Assistant, GroqProvider
+        api_key = os.environ.get("GROQ_API_KEY", "").strip()
+        if not api_key:
+            raise RuntimeError("KALI_AI_PROVIDER=groq requires GROQ_API_KEY in the server environment.")
+        core.assistant = Assistant(GroqProvider(api_key, os.environ.get("KALI_GROQ_MODEL", "openai/gpt-oss-120b"),
+                                                os.environ.get("KALI_GROQ_ENDPOINT", "https://api.groq.com/openai/v1/chat/completions")))
     return ControlPlaneServer(core, web_root or default_web_root())
